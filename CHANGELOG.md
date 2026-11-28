@@ -2,6 +2,22 @@
 
 所有版本变更记录，遵循 [Semantic Versioning](https://semver.org/) 规范。
 
+## [Unreleased] — 11-28 10:24 prescript 纳入 P10 = NovaAIReport（十类配方）
+
+### ✨ Added（prescript 打磨 · 十配方单源）
+- `prescript` 子命令可孵化配方由 **9 → 10**：新增 **P10 = `NovaAIReport` 智能报表工作台**（第 21 组合根，仪表钢蓝专属主题 258°），`--kind aireport` / `P10` 均可指定；CLI help、`--list`、GUI 配方库 / 下拉框 / 预览 chips、生成物 `recipeSlot` 文案全部随 `catalog.KINDS` 单一事实源扩展，不另立清单。
+- 新增 `STAGES["aireport"]`（`stages.py`）：七槽本地业务舞台（对标带 / 归因诊断轨 / 主报表 / 预测区间带 / 问数轨 / 审批闸门 / 人工确认浮层），纯 QML 自包含、无 Python `setContextProperty` 模型依赖，主报表用本地 JS 数组；审批只发意图不自动写盘。`breakpoint: 700` 与 `chat` 同档（多变轨 + 中心区需宽幅，响应式展开）。
+- 配方编号解析正则 `[pP]\d` → `[pP]\d{1,2}`，`P10` 交互输入可正确映射（历史仅认单数字，P10 会落到未知配方）。
+
+### 🔧 Changed（账实一致）
+- `catalog.py`：`APP_ICON_FILES` 由「九配方 + 孵化器 + AI_REPORT 特判」改为「十配方（含 P10）+ 孵化器宿主」，消除 `app-aireport.svg` 重复登记；`icon_for("aireport")` 仍可经 KINDS 取到同一 qrc 路径。`gen_app_icons.py` 从 `EXTRA_SPECS` 移除 AI_REPORT（已随 KINDS 生成），11 枚图标内容零改、仅 `app_icons.py` 字典顺序追上单源。
+- 双语 README / `PRESCRIPT_GALLERY.md` 全面改「九类 / P1–P9」为「十类 / P1–P10」，Gallery 增 P10 行（截图如实标注待补拍，不伪造路径）。
+
+### ✅ 验证（当前工作树实跑）
+- `tests/test_prescript.py` + `test_prescript_gui.py` + `test_titlebar_and_hatch.py` + `test_readme_hero.py` + `test_entry_layout.py`：**99 passed / 35 subtests**（新增 P10 注册断言）。
+- `prescript --kind aireport` 实跑生成 17 文件、**4/4 校验通过**；生成 `Stage.qml` 经 `qmllint -I` 实跑 **RC=0 / 0 Error**（warning 与现有 stage 同基线，属 Qt 6.12 普遍行为）。`gen_app_icons.py --check` ✓ 11 枚图标与色相台账一致。
+- 全部改动留工作树；**不升版、不重签、不发布**，gem 发布与 tag 归 CSA。P10 随下一次 minor 发布生效，`pyproject.toml` 仍为 0.6.0。
+
 ## [0.6.0] - 2026-11-28 — T3 完现：migrate2nova 子命令（100% 迁移）· 第 11 枚应用图标 / 专属暗色主题 ⭐ 当前版本（待 CSA 发布）
 
 ### ✨ Added（T3 · 原名 `migrate_to_nova`，CSA 建议更名便于输入）

@@ -3,7 +3,7 @@
 // nova-forge prescript --gui 主窗口：pyside-nova `NovaIncubator` 七槽装配「应用孵化器工作台」。
 // 七槽各司其职（壳只托管布局，业务语义全部由本宿主注入）：
 //   globalSlot 身份 / 配方 / 主题
-//   recipeSlot 九类配方库（catalog.KINDS 单源，点选即装载）
+//   recipeSlot 十类配方库（catalog.KINDS 单源，点选即装载）
 //   stageSlot  配置态表单（目录 / 应用名 / 包名 / 开关）+ 文件清单预览
 //   validateSlot 三重校验台账
 //   pipelineSlot CARF 四阶段
@@ -339,7 +339,7 @@ ApplicationWindow {
             }
         }
 
-        // ── ② 配方库：九类应用（catalog.KINDS 单源）────────────
+        // ── ② 配方库：十类应用（catalog.KINDS 单源）────────────
         // 卡片风格对齐 Showcase 基准：左侧 3px 身份色条 + 选中提亮 + 手型光标。
         recipeSlot: Item {
             anchors.fill: parent
@@ -355,7 +355,7 @@ ApplicationWindow {
                     anchors { top: parent.top; topMargin: 40; left: parent.left; leftMargin: 12; right: parent.right; rightMargin: 12 }
                     spacing: 8
                     Text {
-                        text: "配方库 · 九类应用"
+                        text: "配方库 · 十类应用"
                         color: NovaTheme.textColor
                         font { pixelSize: NovaTheme.fontS; bold: true }
                     }
@@ -379,7 +379,7 @@ ApplicationWindow {
                                 radius: 1
                                 color: modelData.code === win.currentKind ? NovaTheme.primary : NovaTheme.outline
                             }
-                            // 应用图标：九配方各自专属色相，source 来自 catalog.Kind.icon 单一事实源
+                            // 应用图标：十配方各自专属色相，source 来自 catalog.Kind.icon 单一事实源
                             Image {
                                 anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
                                 width: 32; height: 32
@@ -606,7 +606,7 @@ ApplicationWindow {
                             NovaSelect {
                                 id: kindSelect
                                 width: parent.width
-                                label: "应用类型（九配方）"
+                                label: "应用类型（十配方）"
                                 emitValue: true
                                 options: bridge.kindOptions
                                 noOptionLabel: "未找到配方"
@@ -1267,7 +1267,7 @@ ApplicationWindow {
         }
     }
 
-    // ── 界面预览浮层：NovaCard 容器 + 九配方 chips 切换 + Loader 真实渲染 ──
+    // ── 界面预览浮层：NovaCard 容器 + 十配方 chips 切换 + Loader 真实渲染 ──
     // 用户最急切的诉求「所选应用的界面长什么样」：这里渲染的就是将来落盘的
     // Stage.qml 全文（bridge.previewStage 写临时副本后由 Loader 加载），
     // 与孵化产物同源单字不变——所见即所得，非截图、非 mock、非示意图。
@@ -1323,7 +1323,7 @@ ApplicationWindow {
                 }
             }
 
-            // 九配方切换 chips：预览独立选型，不改动工作台配置态
+            // 十配方切换 chips：预览独立选型，不改动工作台配置态
             Row {
                 id: previewChips
                 anchors { top: previewHeader.bottom; topMargin: 8; left: previewBox.left; leftMargin: 14; right: previewBox.right; rightMargin: 14 }

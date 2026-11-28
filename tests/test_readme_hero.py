@@ -35,7 +35,7 @@ def _cfg(tmp: str, **overrides) -> gui_model.GUIConfig:
 
 
 class TestComponentDocSingleSource(unittest.TestCase):
-    """九配方 ↔ docs/components/<shell>.md，读的是生成器产物本身。"""
+    """十配方 ↔ docs/components/<shell>.md，读的是生成器产物本身。"""
 
     def test_all_nine_kinds_have_their_own_doc(self) -> None:
         for k in KINDS:

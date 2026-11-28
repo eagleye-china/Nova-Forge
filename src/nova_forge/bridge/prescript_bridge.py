@@ -2,7 +2,7 @@
 # 创建时间：星期四 2026-11-26 19:46
 """prescript --gui 的 Python↔QML 桥接层（pyside-nova 组件库界面）。
 
-QML 只负责渲染与交互；九配方、三重校验、目录判定与**全部文件写入**都留在
+QML 只负责渲染与交互；十配方、三重校验、目录判定与**全部文件写入**都留在
 Python 层（``prescript/gui_model.py``），便于无头回归测试。
 
 治理铁律：``hatch()`` 只有收到 QML 人工确认闸门传入的 ``confirmed=True``
@@ -85,7 +85,7 @@ class PrescriptBridge(QObject):
         """英雄卡 README 按钮内容：当前选中应用的说明文档。
 
         优先取 pyside-nova ``docs/components/<shell>.md``（CSA 2026-11-27
-        指定，九配方与文档一一对应）；该批生成物未随 wheel 发布时回退到
+        指定，十配方与文档一一对应）；该批生成物未随 wheel 发布时回退到
         ``readmeText``（将落盘的 README.md），保证按钮永远有内容可看。
 
         T23：``text`` 是生成物逐字原文，``renderText`` 是紧凑卡片的显示适配版

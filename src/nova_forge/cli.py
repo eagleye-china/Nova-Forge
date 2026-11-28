@@ -165,13 +165,13 @@ def main():
         func=lambda a: run_comment(a.root, a.dry_run, a.force, a.ext)
     )
 
-    # 命令 12: 配方孵化（NovaIncubator 七槽 + 九类组合根）
+    # 命令 12: 配方孵化（NovaIncubator 七槽 + 十类组合根）
     p_prescript = subparsers.add_parser(
-        "prescript", help="🧬 用 NovaIncubator 一键孵化九类企业级应用"
+        "prescript", help="🧬 用 NovaIncubator 一键孵化十类企业级应用"
     )
     p_prescript.add_argument(
         "-k", "--kind", default=None,
-        help="配方：agent / copilot / de / orbit / desktop / chat / mobile / flex / wizard",
+        help="配方：agent / copilot / de / orbit / desktop / chat / mobile / flex / wizard / aireport",
     )
     p_prescript.add_argument("-p", "--path", default=None, help="目标工程目录")
     p_prescript.add_argument("-n", "--name", default=None, help="应用显示名")
@@ -182,7 +182,7 @@ def main():
         "--verify-run", action="store_true",
         help="离屏实跑刚孵化的应用（需 PySide6 + pyside-nova）",
     )
-    p_prescript.add_argument("-l", "--list", action="store_true", help="列出九类配方")
+    p_prescript.add_argument("-l", "--list", action="store_true", help="列出十类配方")
     p_prescript.add_argument(
         "-g", "--gui", action="store_true",
         help="打开应用孵化器工作台 GUI（NovaIncubator 七槽 · 人工确认后落盘）",

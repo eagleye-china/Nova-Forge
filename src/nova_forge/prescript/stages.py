@@ -2321,3 +2321,316 @@ Item {
     }
 }
 """
+
+# ── P10 · NovaAIReport 智能报表工作台 ──────────────────────────────────────
+STAGES["aireport"] = """// Stage.qml · NovaAIReport 智能报表工作台（nova-forge prescript 生成）
+import QtQuick
+import Nova.Services
+import Nova.Controls
+import Nova.Composite.LayoutShell
+
+Item {
+    id: stage
+    property bool signatureOn: true
+    property string status: "点行选槽 · 切归因 · 问数 · 申请审批"
+    property bool approved: false
+    property bool gateOpen: false
+    property string filterText: ""
+
+    readonly property var benchmarks: [
+        { k: "本厂", v: "93.8%", c: "primary" },
+        { k: "行业基线", v: "93.6%", c: "neutral" },
+        { k: "先进基线", v: "94.6%", c: "warning" },
+        { k: "差距", v: "-0.8pt", c: "negative" }
+    ]
+    readonly property var rows: [
+        { slot: "A-101", ce: "94.12", dc: "12840", st: "正常" },
+        { slot: "A-102", ce: "92.30", dc: "13210", st: "预警" },
+        { slot: "B-207", ce: "91.05", dc: "13560", st: "严重" },
+        { slot: "C-304", ce: "93.77", dc: "12905", st: "正常" },
+        { slot: "C-309", ce: "92.88", dc: "13120", st: "预警" }
+    ]
+    readonly property var diagnoses: [
+        { t: "极距偏低 → 槽电压分解异常", d: "置信度 0.87 · 模型 v2.3 · 新鲜度 2h", lv: "warn" },
+        { t: "热平衡累积越界 → 冷槽趋势", d: "置信度 0.92 · 模型 v2.3 · 新鲜度 1h", lv: "bad" },
+        { t: "物料平衡偏差 → 氟化铝建议", d: "置信度 0.86 · 历史相似案例 78%", lv: "warn" }
+    ]
+    readonly property var queries: [
+        { q: "为何 B-207 预警？", a: "热平衡越界叠加极距偏低，归因链路 3 跳。" },
+        { q: "06:30 早报", a: "严重 1 台 / 预警 2 台 / 平均电流效率 92.82%。" }
+    ]
+
+    function tone(c) {
+        if (c === "primary") return NovaTheme.primary
+        if (c === "warning") return NovaTheme.warning
+        if (c === "negative") return NovaTheme.negative
+        if (c === "positive") return NovaTheme.positive
+        return NovaTheme.textMuted
+    }
+    function levelColor(lv) {
+        if (lv === "bad") return NovaTheme.negative
+        if (lv === "warn") return NovaTheme.warning
+        return NovaTheme.positive
+    }
+    function visibleRows() {
+        if (stage.filterText === "") return stage.rows
+        var out = []
+        for (var i = 0; i < stage.rows.length; i++)
+            if (stage.rows[i].st.indexOf(stage.filterText) >= 0) out.push(stage.rows[i])
+        return out
+    }
+
+    NovaAIReport {
+        anchors.fill: parent
+        _signatureOn: stage.signatureOn
+        // 报表壳七槽（对标 + 双轨 + 主表 + 预测 + 审批）需宽幅；与 chat 同档 700，
+        // 在孵化器双栏间默认收起，放大后自动展开，不挤压主报表。
+        breakpoint: 700
+        onApprovalRequested: { stage.gateOpen = true }
+
+        // ── 1. 对标带：本厂 / 行业 / 先进 / 差距 ──
+        benchmarkSlot: Item {
+            anchors.fill: parent
+            Row {
+                anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                spacing: 16
+                Repeater {
+                    model: stage.benchmarks
+                    Item {
+                        required property var modelData
+                        width: 148; height: 34
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 8
+                            color: Qt.rgba(tone(modelData.c).r, tone(modelData.c).g, tone(modelData.c).b, 0.12)
+                            border { width: 1; color: tone(modelData.c) }
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 8
+                                Text { text: modelData.k; color: NovaTheme.textColor; font.pixelSize: 11 }
+                                Text { text: modelData.v; color: tone(modelData.c); font { pixelSize: 12; bold: true } }
+                            }
+                        }
+                    }
+                }
+            }
+            Text {
+                anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                text: "铝电解智能报表 · 全厂对标"
+                color: NovaTheme.textMuted
+                font.pixelSize: 10
+            }
+        }
+
+        // ── 2. 诊断轨：归因七元组（业务注入）──
+        diagnosisSlot: Item {
+            anchors.fill: parent
+            Column {
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
+                spacing: 10
+                Text { text: "归因诊断 · 偏离槽位"; color: NovaTheme.textColor; font { pixelSize: 13; bold: true } }
+                Repeater {
+                    model: stage.diagnoses
+                    Rectangle {
+                        required property var modelData
+                        width: parent.width; height: 92
+                        radius: 8
+                        color: NovaTheme.surface
+                        border { width: 1; color: levelColor(modelData.lv) }
+                        Column {
+                            anchors { top: parent.top; left: parent.left; right: parent.right; margins: 10 }
+                            spacing: 6
+                            Text {
+                                text: modelData.t; color: NovaTheme.textColor
+                                font.pixelSize: 11; wrapMode: Text.Wrap; width: parent.width
+                            }
+                            Text { text: modelData.d; color: NovaTheme.textMuted; font.pixelSize: 9 }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── 3. 主报表区：本地表格（无 Python 模型依赖，纯 QML 自包含）──
+        reportSlot: Item {
+            anchors.fill: parent
+            Column {
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
+                spacing: 8
+                Row {
+                    width: parent.width; height: 28
+                    spacing: 10
+                    Text { text: "槽位实时报表 · " + stage.visibleRows().length + " 行"; color: NovaTheme.textColor; font { pixelSize: 13; bold: true } }
+                    Item { width: 12; height: 1 }
+                    Text { text: stage.filterText === "" ? "全部" : "筛选 " + stage.filterText; color: NovaTheme.textMuted; font.pixelSize: 9 }
+                }
+                Rectangle { width: parent.width; height: 1; color: NovaTheme.outline }
+                Row {
+                    width: parent.width; height: 26
+                    spacing: 4
+                    Text { text: "槽号"; color: NovaTheme.textMuted; font.pixelSize: 10; width: 100 }
+                    Text { text: "电流效率 %"; color: NovaTheme.textMuted; font.pixelSize: 10; width: 130 }
+                    Text { text: "直流电耗 kWh/t"; color: NovaTheme.textMuted; font.pixelSize: 10; width: 160 }
+                    Text { text: "状态"; color: NovaTheme.textMuted; font.pixelSize: 10; width: 80 }
+                }
+                Repeater {
+                    model: stage.visibleRows()
+                    Rectangle {
+                        required property var modelData
+                        width: parent.width; height: 36
+                        color: index % 2 === 0 ? NovaTheme.surface : "transparent"
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: stage.status = "选中 " + modelData.slot + " · " + modelData.st
+                        }
+                        Row {
+                            anchors { left: parent.left; leftMargin: 2; verticalCenter: parent.verticalCenter }
+                            spacing: 4
+                            Text { text: modelData.slot; color: NovaTheme.textColor; font.pixelSize: 11; width: 100 }
+                            Text { text: modelData.ce; color: NovaTheme.textColor; font.pixelSize: 11; width: 130 }
+                            Text { text: modelData.dc; color: NovaTheme.textColor; font.pixelSize: 11; width: 160 }
+                            Text {
+                                text: modelData.st
+                                color: modelData.st === "严重" ? NovaTheme.negative
+                                    : modelData.st === "预警" ? NovaTheme.warning : NovaTheme.positive
+                                font.pixelSize: 11; width: 80
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── 4. 预测区间带 ──
+        forecastSlot: Item {
+            anchors.fill: parent
+            Row {
+                anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                spacing: 16
+                Text { text: "预测 2–8h"; color: NovaTheme.primary; font { pixelSize: 11; bold: true } }
+                Text { text: "电流效率 92.2–93.8%"; color: NovaTheme.textColor; font.pixelSize: 10 }
+                Text { text: "平均电耗 12840 kWh/t"; color: NovaTheme.textColor; font.pixelSize: 10 }
+                Text { text: "正常率 94.2%"; color: NovaTheme.positive; font.pixelSize: 10 }
+            }
+            Text {
+                anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                text: "模型 v2.3 · 新鲜度 2h"
+                color: NovaTheme.textMuted; font.pixelSize: 9
+            }
+        }
+
+        // ── 5. 问数轨 ──
+        querySlot: Item {
+            anchors.fill: parent
+            Column {
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
+                spacing: 10
+                Text { text: "问数 / 每日早报"; color: NovaTheme.textColor; font { pixelSize: 13; bold: true } }
+                Repeater {
+                    model: stage.queries
+                    Rectangle {
+                        required property var modelData
+                        width: parent.width; height: 84
+                        radius: 8
+                        color: NovaTheme.surface
+                        border { width: 1; color: NovaTheme.outline }
+                        Column {
+                            anchors { top: parent.top; left: parent.left; right: parent.right; margins: 8 }
+                            spacing: 5
+                            Text { text: modelData.q; color: NovaTheme.primary; font { pixelSize: 10; bold: true } }
+                            Text { text: modelData.a; color: NovaTheme.textColor; font.pixelSize: 9; wrapMode: Text.Wrap; width: parent.width }
+                            Text { text: "查询逻辑可展开 · 只读账号"; color: NovaTheme.textMuted; font.pixelSize: 8 }
+                        }
+                    }
+                }
+                Row { spacing: 8
+                    Rectangle {
+                        width: 96; height: 28; radius: 6
+                        color: Qt.rgba(NovaTheme.primary.r, NovaTheme.primary.g, NovaTheme.primary.b, 0.16)
+                        border { width: 1; color: NovaTheme.primary }
+                        Text { anchors.centerIn: parent; text: "仅看严重"; color: NovaTheme.primary; font.pixelSize: 10 }
+                        MouseArea { anchors.fill: parent; onClicked: stage.filterText = "严重" }
+                    }
+                    Rectangle {
+                        width: 72; height: 28; radius: 6
+                        color: "transparent"
+                        border { width: 1; color: NovaTheme.outline }
+                        Text { anchors.centerIn: parent; text: "清除"; color: NovaTheme.textColor; font.pixelSize: 10 }
+                        MouseArea { anchors.fill: parent; onClicked: stage.filterText = "" }
+                    }
+                }
+            }
+        }
+
+        // ── 6. 审批闸门 ──
+        approvalSlot: Item {
+            anchors.fill: parent
+            Column {
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
+                spacing: 8
+                Text { text: "审批闸门 · 建议 → 确认 → 回写"; color: NovaTheme.textColor; font { pixelSize: 13; bold: true } }
+                Rectangle {
+                    width: parent.width; height: 96; radius: 8
+                    color: NovaTheme.surface
+                    border { width: 1; color: NovaTheme.outline }
+                    Column {
+                        anchors { top: parent.top; left: parent.left; right: parent.right; margins: 10 }
+                        spacing: 5
+                        Text { text: "氟化铝添加建议 +0.8 kg（置信度 0.86）"; color: NovaTheme.textColor; font.pixelSize: 10; wrapMode: Text.Wrap; width: parent.width }
+                        Text { text: "依据：物料平衡 + 历史相似案例 78%"; color: NovaTheme.textMuted; font.pixelSize: 9 }
+                        Rectangle {
+                            width: 84; height: 26; radius: 6
+                            color: NovaTheme.primary
+                            Text { anchors.centerIn: parent; text: "申请审批"; color: NovaTheme.textOnPrimary; font { pixelSize: 10; bold: true } }
+                            MouseArea { anchors.fill: parent; onClicked: shell.requestApproval() }
+                        }
+                    }
+                }
+                Text {
+                    text: stage.approved ? "已人工确认 · 待业务层回写" : "默认人工确认；不自动执行"
+                    color: NovaTheme.primary; font.pixelSize: 9; wrapMode: Text.Wrap; width: parent.width
+                }
+            }
+        }
+
+        // ── 7. 浮层：人工确认闸门（宿主状态，仅呈现）──
+        overlaySlot: Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, 0.32)
+            visible: stage.gateOpen
+            z: NovaTheme.zFixedDrawer
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(420, parent.width - 48); height: 180
+                radius: 12
+                color: NovaTheme.surface
+                border { width: 1; color: NovaTheme.outline }
+                Column {
+                    anchors { top: parent.top; left: parent.left; right: parent.right; margins: 16 }
+                    spacing: 10
+                    Text { text: "人工确认闸门"; color: NovaTheme.textColor; font { pixelSize: 15; bold: true } }
+                    Text {
+                        text: "建议：对严重槽安排处置并回写工艺参数。Shell 不自动执行，须人工在此确认。"
+                        color: NovaTheme.textColor; font.pixelSize: 11; wrapMode: Text.Wrap; width: parent.width
+                    }
+                    Row { spacing: 10
+                        Rectangle {
+                            width: 80; height: 30; radius: 6
+                            color: "transparent"
+                            border { width: 1; color: NovaTheme.outline }
+                            Text { anchors.centerIn: parent; text: "取消"; color: NovaTheme.textColor; font.pixelSize: 10 }
+                            MouseArea { anchors.fill: parent; onClicked: stage.gateOpen = false }
+                        }
+                        Rectangle {
+                            width: 112; height: 30; radius: 6
+                            color: NovaTheme.primary
+                            Text { anchors.centerIn: parent; text: "确认并回写"; color: NovaTheme.textOnPrimary; font { pixelSize: 10; bold: true } }
+                            MouseArea { anchors.fill: parent; onClicked: { stage.approved = true; stage.gateOpen = false; stage.status = "已确认 · 待业务层回写" } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+"""

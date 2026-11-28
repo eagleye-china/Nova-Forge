@@ -1,6 +1,6 @@
 # tests/test_prescript.py
 # 创建时间：星期四 2026-11-26 16:02
-"""prescript 子命令回归测试：九类配方 / 七槽宿主 / 九舞台 / 清单一致 / CLI 行为。"""
+"""prescript 子命令回归测试：十类配方 / 七槽宿主 / 十舞台 / 清单一致 / CLI 行为。"""
 
 from __future__ import annotations
 
@@ -25,16 +25,28 @@ SEVEN_SLOTS = ("globalSlot", "recipeSlot", "stageSlot", "validateSlot",
 
 class TestCatalog(unittest.TestCase):
     def test_nine_kinds_stable(self) -> None:
-        self.assertEqual(len(KINDS), 9)
+        # 十配方：P1~P9 稳定不复用 + P10=NovaAIReport 纳入孵化清单；宿主仍不参与配方。
+        self.assertEqual(len(KINDS), 10)
         self.assertEqual(tuple(k.recipe for k in KINDS),
-                         tuple(f"P{i}" for i in range(1, 10)))
-        self.assertEqual(len({k.code for k in KINDS}), 9)
-        self.assertEqual(len({k.shell for k in KINDS}), 9)
+                         tuple(f"P{i}" for i in range(1, 11)))
+        self.assertEqual(len({k.code for k in KINDS}), 10)
+        self.assertEqual(len({k.shell for k in KINDS}), 10)
         self.assertNotIn("NovaIncubator", [k.shell for k in KINDS])
+        self.assertIn("NovaAIReport", [k.shell for k in KINDS])
 
     def test_unknown_kind_raises(self) -> None:
         with self.assertRaises(ValueError):
             get_kind("not-a-kind")
+
+    def test_p10_aireport_registered(self) -> None:
+        # P10 = NovaAIReport（第 21 组合根），色相 258°、专属图标，编号稳定不复用。
+        aireport = get_kind("aireport")
+        self.assertEqual(aireport.recipe, "P10")
+        self.assertEqual(aireport.shell, "NovaAIReport")
+        self.assertEqual(aireport.hue, 258)
+        self.assertEqual(aireport.icon, "app-aireport.svg")
+        self.assertIn("NovaAIReport", STAGES["aireport"])
+        self.assertIn("_signatureOn", STAGES["aireport"])
 
     def test_all_stages_present(self) -> None:
         self.assertEqual(set(STAGES), set(KIND_CODES))
@@ -62,13 +74,13 @@ class TestPlan(unittest.TestCase):
                     self.assertIn(slot + ":", main, kind.code + " 缺 " + slot)
 
     def test_only_one_preset_loaded(self) -> None:
-        # 回归：JS 里 "false" 是非空字符串会被判真 → 九项全显示「已装载」
+        # 回归：JS 里 "false" 是非空字符串会被判真 → 十项全显示「已装载」
         for kind in KINDS:
             with self.subTest(kind=kind.code):
                 project = plan_project(kind.code, ROOT / "tmp", "Demo")
                 main = project.files["src/demo/qml/Main.qml"]
                 self.assertEqual(main.count('"loaded": true'), 1, kind.code)
-                self.assertEqual(main.count('"loaded": false'), 8, kind.code)
+                self.assertEqual(main.count('"loaded": false'), 9, kind.code)
 
     def test_manifest_matches(self) -> None:
         project = plan_project("chat", ROOT / "tmp", "Mei Chat")

@@ -2,8 +2,8 @@
 # 创建时间：星期五 2026-11-27 06:55
 """生成 11 个专属主题组合根的「应用图标」SVG（幂等 · 单一事实源）。
 
-十一个组件 = 九配方壳（catalog.KINDS）+ NovaIncubator（孵化器工作台自身）
-+ NovaAIReport（T24 第 21 组合根）。
+十一个组件 = 十配方壳（catalog.KINDS，含 P10=NovaAIReport）+ NovaIncubator（孵化器工作台自身）。
+P10=NovaAIReport 的图标随 KINDS 生成，不再作为附加项重复登记。
 色相 ``hue`` 直接取自 ``catalog``，与十一主题色相台账一致，禁止在图标里另写死色值。
 
 设计约束（对齐品牌规范「克制矢量派」+ Aurora Core 亮核）：
@@ -29,10 +29,7 @@ if str(SRC) not in sys.path:
 
 from nova_forge.prescript.catalog import (  # noqa: E402
     AI_REPORT_CODE,
-    AI_REPORT_HUE,
     AI_REPORT_ICON,
-    AI_REPORT_SHELL,
-    AI_REPORT_ZH,
     INCUBATOR_HUE,
     INCUBATOR_ICON,
     INCUBATOR_SHELL,
@@ -43,10 +40,10 @@ OUT_DIR = SRC / "nova_forge" / "resources" / "icons"
 # 供 prescript 产物内嵌的 SVG 文本常量（产物是独立工程，不能依赖 nova-forge 运行时）
 CONSTANTS_PY = SRC / "nova_forge" / "resources" / "app_icons.py"
 
-# 不属九配方、但同属专属主题组合根的两枚附加组件（色相取自 catalog 单一事实源）
+# 不参与配方、但同属专属主题组合根的宿主（色相取自 catalog 单一事实源）。
+# P10=NovaAIReport 已随 catalog.KINDS 纳入，不再列入附加项。
 INCUBATOR = ("incubator", INCUBATOR_SHELL, INCUBATOR_HUE, "应用孵化器工作台")
-AI_REPORT = (AI_REPORT_CODE, AI_REPORT_SHELL, AI_REPORT_HUE, AI_REPORT_ZH)
-EXTRA_SPECS = (INCUBATOR, AI_REPORT)
+EXTRA_SPECS = (INCUBATOR,)
 
 # 十一枚图标的语义符号（256×256 坐标系，中心 128,124）。{c} = 专属色相亮色
 GLYPHS: dict[str, str] = {
@@ -160,12 +157,12 @@ def icon_filename(code: str) -> str:
 
 
 def all_specs() -> list[tuple[str, str, int, str]]:
-    """11 个组件 → (code, shell, hue, 中文名)。九配方来自 catalog，另两枚为附加组合根。"""
+    """11 个组件 → (code, shell, hue, 中文名)。十配方来自 catalog，宿主另计。"""
     specs = [(k.code, k.shell, k.hue, k.zh) for k in KINDS]
     specs.extend(EXTRA_SPECS)
-    # 账实相符：附加两枚的图标文件名必须与 catalog 常量逐字一致
+    # 账实相符：P10 与宿主的图标文件名必须与 catalog 常量逐字一致
+    assert icon_filename(AI_REPORT_CODE) == AI_REPORT_ICON
     assert icon_filename(INCUBATOR[0]) == INCUBATOR_ICON
-    assert icon_filename(AI_REPORT[0]) == AI_REPORT_ICON
     return specs
 
 

@@ -1,11 +1,13 @@
 # src/nova_forge/prescript/catalog.py
 # 创建时间：星期四 2026-11-26 15:20
-"""九类应用配方目录：生成器、CLI 列表、README、manifest 共用同一事实源。
+"""十类应用配方目录：生成器、CLI 列表、README、manifest 共用同一事实源。
 
 设计约束（对齐 pyside-nova 组合宪法 1.0.0）：
 - 每个配方只声明「业务语义」，不复制壳的布局职责；壳仍是 Prescient Layout Shell。
-- 配方代号 P1~P9 与 pyside-nova Gallery 的 R1~R5 区分：R 是孵化器内置示范配方，
+- 配方代号 P1~P10 与 pyside-nova Gallery 的 R1~R5 区分：R 是孵化器内置示范配方，
   P 是 prescript 可生成的应用品类，编号稳定、不复用。
+- P10 = NovaAIReport（仪表钢蓝 258°）：T24 第 21 组合根，纳入可孵化配方；
+  孵化器宿主 NovaIncubator 自身仍不参与配方（它承载七槽，不是被孵化的应用）。
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ class Kind:
     shell: str                   # 对应组合根 QML 类型
     zh: str                      # 中文应用名
     en: str                      # 英文应用名
-    recipe: str                  # 配方代号 P1~P9
+    recipe: str                  # 配方代号 P1~P10
     tagline: str                 # 一句话定位（UI 副标题）
     pitch: str                   # README 开场：这类应用解决什么问题
     role: str                    # 适用场景（README / manifest）
@@ -44,12 +46,12 @@ class Kind:
         return f"app-{self.code}.svg"
 
 
-# 第 10 个组件：孵化器工作台自身（不属九配方，但同样是专属主题组合根，色相 283°）
+# 孵化器工作台自身（宿主，不参与配方；专属主题组合根，色相 283°）
 INCUBATOR_SHELL = "NovaIncubator"
 INCUBATOR_HUE = 283
 INCUBATOR_ICON = "app-incubator.svg"
 
-# 第 11 个组件：NovaAIReport（T24 加入的第 21 组合根，同样不属九配方）。
+# P10 配方 NovaAIReport（T24 加入的第 21 组合根）。
 # 专属色相 258° = 基准 233° + 偏移 0.0694×360 ≈ 25°，与组件私有令牌
 # ``_themeHue: (NovaTheme.primary.hsvHue + 0.0694 + 1) % 1`` 账实相符（仪表钢蓝）。
 AI_REPORT_SHELL = "NovaAIReport"
@@ -295,20 +297,47 @@ KINDS: tuple[Kind, ...] = (
         focus=["五步流程条", "分步表单", "上一步 / 下一步闸门",
                "终审汇总与确认"],
     ),
+    Kind(
+        code=AI_REPORT_CODE,
+        shell=AI_REPORT_SHELL,
+        zh=AI_REPORT_ZH,
+        en="AI Report Workbench",
+        recipe="P10",
+        tagline="对标有尺 · 归因有据 · 预测有界 · 审批有闸",
+        pitch="把报表从「数字陈列」升级成可决策工作台：对标带给出差距，诊断轨给出归因七元组，"
+              "预测区间给出置信边界，问数轨保留问答留痕；任何对外动作都必须经人工审批闸门。",
+        role="经营分析 / 智能报表 / 问数决策 / 指标体系",
+        hue=AI_REPORT_HUE,
+        size=(1440, 900),
+        minimum=(960, 600),
+        metrics=[("报表刷新", "p95 180 ms"), ("主表渲染", "60 fps 真虚拟化"),
+                 ("归因链路", "100% 可追溯")],
+        gates=[("对标有尺", "本厂 / 行业 / 先进基线并列呈现"),
+               ("归因有据", "每条诊断带置信度 / 模型版本 / 新鲜度"),
+               ("人工审批", "对外动作必经 approvalSlot 人工确认")],
+        deliverables=[("运行包", "ai_report · 桌面构建产物"),
+                      ("治理清单", "governance.manifest.yaml"),
+                      ("审计接入", "OTel span + report_id 映射"),
+                      ("封版证书", "incubation.certificate.yaml"),
+                      ("升级路径", "upgrade.path.yaml · semver")],
+        focus=["对标带四值并列", "归因七元组诊断轨", "主报表数据区",
+               "预测置信区间带", "问数问答留痕", "人工审批闸门"],
+    ),
 )
 
 KIND_CODES: tuple[str, ...] = tuple(k.code for k in KINDS)
 _BY_CODE = {k.code: k for k in KINDS}
 
-# 十一个组件的图标文件名（九配方 + 孵化器 + 智能报表），供生成器 / qrc / 测试共用；单一事实源
+# 十一个组件的图标文件名（十配方 + 孵化器宿主），供生成器 / qrc / 测试共用；单一事实源
+# P10=NovaAIReport 的图标已随 KINDS 纳入，此处只补孵化器宿主，避免重复登记。
 APP_ICON_FILES: tuple[str, ...] = (
-    *(k.icon for k in KINDS), INCUBATOR_ICON, AI_REPORT_ICON
+    *(k.icon for k in KINDS), INCUBATOR_ICON
 )
 APP_ICON_QRC: tuple[str, ...] = tuple(f"qrc:/icons/{name}" for name in APP_ICON_FILES)
 
 
 def icon_for(code: str) -> str:
-    """按组件代号取应用图标 qrc 路径；``incubator`` / ``aireport`` 落附加两枚，未知 code 抛 ValueError。"""
+    """按组件代号取应用图标 qrc 路径；``incubator`` 为宿主特判，``aireport`` 亦可经 KINDS 取到，未知 code 抛 ValueError。"""
     if code == "incubator":
         return f"qrc:/icons/{INCUBATOR_ICON}"
     if code == AI_REPORT_CODE:

@@ -81,7 +81,7 @@ class TestPlannedEntryLayout(unittest.TestCase):
         self.assertIn("src/t17_app/app.py", readme)
         self.assertNotIn("src/t17_app/__main__.py", readme)
 
-    def test_all_nine_kinds_follow_same_layout(self) -> None:
+    def test_all_ten_kinds_follow_same_layout(self) -> None:
         for k in KINDS:
             with self.subTest(kind=k.code):
                 p = plan_project(k.code, "/tmp/t17-all", "A", "a_pkg", "0.5.0")

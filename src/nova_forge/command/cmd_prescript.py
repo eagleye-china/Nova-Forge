@@ -1,12 +1,12 @@
 # src/nova_forge/command/cmd_prescript.py
 # 创建时间：星期四 2026-11-26 15:42
-"""nova-forge prescript —— 用 NovaIncubator 孵化九类企业级应用。
+"""nova-forge prescript —— 用 NovaIncubator 孵化十类企业级应用。
 
 用法（默认 GUI 主窗口，T11；带参数时保留 T4 的 CLI 一键孵化）：
     nova-forge prescript                       # 打开应用孵化器工作台 GUI（七槽 + 人工确认闸门）
     nova-forge prescript --gui                 # 同上，显式入口
     nova-forge prescript --cli                 # 命令行交互模式
-    nova-forge prescript --list                # 列九类配方
+    nova-forge prescript --list                # 列十类配方
     nova-forge prescript --kind chat --path D:\\apps\\mei-chat
     nova-forge prescript --kind chat --path . --dry-run
 """
@@ -41,7 +41,7 @@ def _rule(char: str = "─", width: int = 66) -> str:
 
 def print_kinds() -> None:
     print()
-    print("  🧬 nova-forge prescript · 九类应用配方")
+    print("  🧬 nova-forge prescript · 十类应用配方")
     print("  " + _rule())
     print(f"  {'代号':<4} {'--kind':<10} {'应用':<14} {'壳':<20} 定位")
     print("  " + _rule())
@@ -171,7 +171,7 @@ def run_prescript(
     if not kind:
         print_kinds()
         kind = _ask("  选择配方代号或 --kind（如 P6 / chat）", "chat")
-        if re.fullmatch(r"[pP]\d", kind):
+        if re.fullmatch(r"[pP]\d{1,2}", kind):
             code = kind.upper()[1:]
             kind = KINDS[int(code) - 1].code if code.isdigit() and 1 <= int(code) <= len(KINDS) else kind
 
