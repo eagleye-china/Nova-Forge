@@ -49,13 +49,16 @@ COMMON_FILES: tuple[tuple[str, str], ...] = (
     (".github/workflows/publish.yml", WORKFLOW_TMPL),
 )
 
-# 桌面端专属：入口 py + qml + 三个空目录
+# 桌面端专属：入口 py + qml + 空目录
+# resources/ 对应 pyproject.toml 的 package-data "resources/*" 声明，
+# 不创建即为悬空声明（账实不符），故一并纳入骨架。
 DESKTOP_FILES: tuple[tuple[str, str], ...] = (
     ("src/$MODULE_NAME/__init__.py", INIT_PY_TMPL),
     ("src/$MODULE_NAME/main.py", '"""Desktop entry point."""\nimport sys\n# 桌面端代码...'),
     ("src/$MODULE_NAME/qml/main.qml", "// Desktop QML template..."),
     ("src/$MODULE_NAME/ui", ""),
     ("src/$MODULE_NAME/utils", ""),
+    ("src/$MODULE_NAME/resources", ""),
     ("tests", ""),
 )
 

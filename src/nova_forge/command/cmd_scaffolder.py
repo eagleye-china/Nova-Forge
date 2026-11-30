@@ -45,6 +45,29 @@ def write_plan(plan: dict, target_root: Path, emit, force: bool = False) -> list
     return written
 
 
+def _init_project_git(root: Path, github_user: str, repo_name: str, emit) -> dict:
+    """创建即初始化 Git 仓库并配置 origin；失败不阻断骨架生成。
+
+    历史故障：scaffold 只落盘文件、从不 ``git init``，导致随后
+    ``nova-forge git`` / ``publish`` 在 ``git remote add`` 处 exit 128 崩溃。
+    """
+    from ..utils.project_meta import ensure_git_repo, ensure_origin
+
+    info: dict = {"initialized": False, "origin": None, "error": None}
+    try:
+        info["initialized"] = ensure_git_repo(root)
+        # 必须显式传 root：target_root 未必是当前工作目录
+        info["origin"] = ensure_origin(github_user, repo_name, root=root)
+    except (RuntimeError, OSError) as exc:
+        info["error"] = str(exc)
+        emit(f"⚠️  Git 初始化未完成（不影响骨架生成）：{exc}")
+        return info
+    if info["initialized"]:
+        emit("🆕 已初始化 Git 仓库（分支 main）。")
+    emit(f"🔗 已配置 origin: {info['origin']}")
+    return info
+
+
 def scaffold_project(
     target_root: str | Path,
     *,
@@ -54,6 +77,7 @@ def scaffold_project(
     include_entry_py: bool = True,
     include_entry_qml: bool = True,
     include_project_structure: bool = True,
+    init_git: bool = False,
     **overrides,
 ) -> dict:
     """非交互入口：给定项目绝对路径，直接补齐完整工程骨架。
@@ -62,8 +86,12 @@ def scaffold_project(
     CHANGELOG / HOW_TO_PUBLISH / publish.yml / project_structure.txt）叠加到
     配方工程；同名文件已存在时安全跳过，绝不覆盖 prescript 的专属产物。
 
+    ``init_git`` 默认 False：prescript 的 manifest==disk 契约要求目录内只有
+    清单文件，自动生成 ``.git/`` 会污染该断言。CLI 主入口 ``run_scaffolder``
+    默认开启，保证「scaffold 创建的项目」开箱即是 Git 仓库。
+
     Returns:
-        ``{"ok", "written", "skipped", "root", "projectName"}`` 结构化结果。
+        ``{"ok", "written", "skipped", "root", "projectName", "git"}`` 结构化结果。
     """
     from ..core.scaffold_logic import (
         DIR_SENTINEL,
@@ -87,16 +115,22 @@ def scaffold_project(
     file_rel = [rel for rel, text in plan.items() if text is not DIR_SENTINEL]
     written = write_plan(plan, root, emit, force=force)
     written_files = [rel for rel in written if plan.get(rel) is not DIR_SENTINEL]
+    git_info = None
+    if init_git:
+        git_info = _init_project_git(
+            root, str(ctx["GITHUB_USER"]), str(ctx["REPO_NAME"]), emit
+        )
     return {
         "ok": True,
         "written": written_files,
         "skipped": [rel for rel in file_rel if rel not in written_files],
         "root": str(root),
         "projectName": ctx["PROJECT_NAME"],
+        "git": git_info,
     }
 
 
-def run_scaffolder(project_root: str | None = None):
+def run_scaffolder(project_root: str | None = None, *, init_git: bool = True):
     print("\n🔥 欢迎使用 Nova-Forge 终极项目锻造炉")
     print("=" * 60)
 
@@ -176,6 +210,12 @@ def run_scaffolder(project_root: str | None = None):
     )
     written = write_plan(plan, target_root, print, force=force_overwrite)
     print(f"🖥️  已生成【{'移动端' if is_mobile else '桌面端'}】专属 src 布局（{len(written)} 项）。")
+
+    # 治本：scaffold 创建即初始化 Git 仓库 + origin，避免随后 nova-forge git
+    # 在 `git remote add` 处以 exit 128 崩溃（历史缺陷）。
+    if init_git:
+        print("\n🔧 正在初始化项目 Git 仓库...")
+        _init_project_git(target_root, github_user, repo_name, print)
 
     print("\n" + "=" * 60)
     print(f"🎉 项目【{project_name}】锻造完毕！")

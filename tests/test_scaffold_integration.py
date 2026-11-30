@@ -67,6 +67,55 @@ class TestScaffoldProjectFlag(unittest.TestCase):
             self.assertTrue(any("已覆盖生成" in m for m in messages))
 
 
+class TestScaffoldGitBootstrap(unittest.TestCase):
+    """守护历史故障：scaffold 创建的项目无 .git，nova-forge git 崩溃。"""
+
+    def test_init_git_creates_repo_with_main_and_origin(self) -> None:
+        import subprocess
+
+        from nova_forge.command.cmd_scaffolder import scaffold_project
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "nova_book"
+            result = scaffold_project(root, quiet=True, init_git=True)
+            self.assertTrue(result["ok"])
+            self.assertIsNotNone(result["git"])
+            self.assertTrue(result["git"]["initialized"])
+            self.assertTrue((root / ".git").exists())
+            branch = subprocess.run(
+                ["git", "symbolic-ref", "--short", "HEAD"], cwd=root,
+                capture_output=True, text=True,
+            ).stdout.strip()
+            self.assertEqual(branch, "main")
+            self.assertIn("eagleye-china/nova_book.git", result["git"]["origin"])
+
+    def test_default_does_not_create_git_for_prescript_contract(self) -> None:
+        """默认 init_git=False：prescript 的 manifest==disk 契约要求目录内只有清单文件。"""
+        from nova_forge.command.cmd_scaffolder import scaffold_project
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "nova_chat_app"
+            result = scaffold_project(root, quiet=True)
+            self.assertIsNone(result["git"])
+            self.assertFalse((root / ".git").exists())
+
+    def test_resources_dir_matches_pyproject_package_data(self) -> None:
+        """pyproject 声明 resources/*，骨架必须实际创建该目录（零悬空声明）。"""
+        from nova_forge.core.scaffold_logic import scaffold_file_plan
+
+        plan = scaffold_file_plan("/tmp/nova_book")
+        self.assertIn("src/nova_book/resources", plan)
+        pyproject = plan["pyproject.toml"]
+        self.assertIn('"resources/*"', pyproject)
+
+    def test_git_commands_call_ensure_git_repo(self) -> None:
+        """git / publish 两条发版链路都必须前置仓库自愈。"""
+        for name in ("cmd_git.py", "cmd_publish.py"):
+            text = (SRC / "nova_forge" / "command" / name).read_text(encoding="utf-8")
+            self.assertIn("ensure_git_repo()", text, name)
+            self.assertIn("except RuntimeError", text, name)
+
+
 class TestPrescriptOverlay(unittest.TestCase):
     def test_plan_includes_scaffold_common_files(self) -> None:
         from nova_forge.prescript.render import plan_project

@@ -74,3 +74,5 @@ Dry-run by default, original `.py` files untouched, QML load failure degrades ba
 ## 📜 License
 
 MIT License. See [LICENSE](https://github.com/eagleye-china/Nova-Forge/blob/main/LICENSE) for details.
+
+<p align="center"><sub>If this project helps you, you can <a href="https://ifdian.net/a/eagleye168600">buy me a coffee</a> ☕ — entirely optional, no strings attached.</sub></p>

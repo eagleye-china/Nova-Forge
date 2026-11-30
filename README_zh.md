@@ -74,3 +74,5 @@ nova-forge migrate2nova --restore <backup-id>       # 回滚产物
 ## 📜 开源协议
 
 MIT License，允许商用和二次修改。
+
+<p align="center"><sub>如果这个项目帮到你，欢迎 <a href="https://ifdian.net/a/eagleye168600">请我喝杯咖啡</a> ☕ —— 完全自愿，不设任何回报。</sub></p>

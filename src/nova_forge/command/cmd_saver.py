@@ -5,7 +5,6 @@ Nova Multi-Block 源码保存工具 - 控制器与入口
 连接 UI 与 业务逻辑，处理弹窗确认及写入流程。
 """
 
-import contextlib
 import sys
 from pathlib import Path
 
@@ -197,7 +196,7 @@ def run_clip_saver():
     app = QApplication.instance()
     if not app:
         app = QApplication(sys.argv)
-    app.setWindowIcon(QIcon(":/icons/nova1.svg"))
+    app.setWindowIcon(QIcon(":/icons/app-aireport.svg"))
 
     if not QSystemTrayIcon.isSystemTrayAvailable():
         print("[WARN] 系统托盘不可用。")

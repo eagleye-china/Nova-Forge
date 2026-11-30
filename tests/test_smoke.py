@@ -372,6 +372,289 @@ class OriginSelfHealTests(unittest.TestCase):
         self.assertEqual(url, existing)
 
 
+class MissingRepoSelfHealTests(unittest.TestCase):
+    """守护历史故障：scaffold 创建的项目从未 git init，
+    导致 `nova-forge git` 的 ensure_origin 抛裸 CalledProcessError（exit 128）。
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)  # 故意不 git init
+        self._proto = os.environ.get("NOVA_GIT_PROTOCOL")
+
+    def tearDown(self):
+        if self._proto is None:
+            os.environ.pop("NOVA_GIT_PROTOCOL", None)
+        else:
+            os.environ["NOVA_GIT_PROTOCOL"] = self._proto
+        self._tmp.cleanup()
+
+    def _branch(self, root: Path | None = None) -> str:
+        r = subprocess.run(
+            ["git", "symbolic-ref", "--short", "HEAD"], cwd=root or self.root,
+            capture_output=True, text=True,
+        )
+        return r.stdout.strip()
+
+    def test_ensure_git_repo_initializes_with_main(self):
+        from nova_forge.utils.project_meta import ensure_git_repo
+
+        self.assertFalse((self.root / ".git").exists())
+        self.assertTrue(ensure_git_repo(self.root))
+        self.assertTrue((self.root / ".git").exists())
+        self.assertEqual(self._branch(), "main")
+        # 幂等：再次调用返回 False，零副作用
+        self.assertFalse(ensure_git_repo(self.root))
+
+    def test_ensure_origin_self_heals_missing_repo(self):
+        from nova_forge.utils.project_meta import ensure_origin
+
+        os.environ.pop("NOVA_GIT_PROTOCOL", None)
+        url = ensure_origin("eagleye-china", "nova-book", self.root)
+        self.assertEqual(url, "git@github.com:eagleye-china/nova-book.git")
+        self.assertTrue((self.root / ".git").exists())
+        self.assertEqual(self._branch(), "main")
+        r = subprocess.run(
+            ["git", "remote", "get-url", "origin"], cwd=self.root,
+            capture_output=True, text=True,
+        )
+        self.assertEqual(r.stdout.strip(), url)
+
+    def test_ensure_origin_https_on_fresh_repo(self):
+        from nova_forge.utils.project_meta import ensure_origin
+
+        os.environ["NOVA_GIT_PROTOCOL"] = "https"
+        url = ensure_origin("eagleye-china", "nova-book", self.root)
+        self.assertEqual(url, "https://github.com/eagleye-china/nova-book.git")
+
+    def test_existing_repo_not_reinitialized(self):
+        from nova_forge.utils.project_meta import ensure_git_repo, ensure_origin
+
+        subprocess.run(["git", "init", "-q", "-b", "trunk", str(self.root)], check=True)
+        self.assertFalse(ensure_git_repo(self.root))
+        self.assertEqual(self._branch(), "trunk")  # 尊重既有分支，不改写
+        ensure_origin("eagleye-china", "nova-book", self.root)
+        self.assertEqual(self._branch(), "trunk")
+
+    def test_run_git_only_self_heals_end_to_end(self):
+        """端到端：复现用户报错场景（无 .git + nova-forge git），
+        断言不再抛 CalledProcessError，且自动建仓 / 设 origin / 落到 main。
+        push 与 tag 用 mock 拦截，全程离线。
+        """
+        import types
+        from unittest import mock
+
+        from nova_forge.command import cmd_git
+
+        # 用规范项目名建子目录，复现用户真实场景（目录名 == pyproject 项目名）
+        proj = self.root / "nova-book"
+        proj.mkdir()
+        (proj / "pyproject.toml").write_text(
+            '[project]\nname = "nova-book"\nversion = "0.1.0"\n', encoding="utf-8"
+        )
+        cwd = os.getcwd()
+        os.chdir(proj)
+        try:
+            fake = types.SimpleNamespace(stdout="", stderr="", returncode=0)
+            # 推送基线用 mock 拦截，保持本用例全程离线（其专属测试见
+            # FirstPushSelfHealTests，用本地 bare 仓库验证）。
+            with (
+                mock.patch.object(cmd_git, "run", return_value=fake) as mocked,
+                mock.patch.object(
+                    cmd_git, "ensure_push_base", return_value="skipped: offline test"
+                ),
+            ):
+                cmd_git.run_git_only()  # 历史版本在此处抛裸 traceback
+            self.assertTrue((proj / ".git").exists())
+            self.assertEqual(self._branch(proj), "main")
+            r = subprocess.run(
+                ["git", "remote", "get-url", "origin"], cwd=proj,
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r.returncode, 0)
+            self.assertEqual(
+                r.stdout.strip(), "git@github.com:eagleye-china/nova-book.git"
+            )
+            # push / tag 链路确被调用（未因前置失败提前中断）
+            cmds = [c.args[0] for c in mocked.call_args_list]
+            self.assertTrue(any(c[:2] == ["git", "add"] for c in cmds))
+            self.assertTrue(any(c[:2] == ["git", "push"] for c in cmds))
+        finally:
+            os.chdir(cwd)
+
+
+class FirstPushSelfHealTests(unittest.TestCase):
+    """守护历史故障（第三层）：GitHub 建仓时生成的 Initial commit 与
+    scaffold 本地历史无共同祖先，`git push` 被 (fetch first) 拒绝，而
+    `git pull --rebase` 对 unrelated histories 无效。
+    用本地 bare 仓库模拟远端，全程离线、不触碰网络。
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self._tmp.name)
+        self.remote = self.base / "remote.git"
+        subprocess.run(
+            ["git", "init", "-q", "--bare", "-b", "main", str(self.remote)],
+            check=True, capture_output=True, text=True,
+        )
+        self.remote_url = self.remote.as_posix()
+        self.local = self.base / "nova-book"  # 目录名 == 项目名，复现真实场景
+        self.local.mkdir()
+        self._no_auto = os.environ.get("NOVA_GIT_NO_AUTO_MERGE")
+        os.environ.pop("NOVA_GIT_NO_AUTO_MERGE", None)
+
+    def tearDown(self):
+        if self._no_auto is None:
+            os.environ.pop("NOVA_GIT_NO_AUTO_MERGE", None)
+        else:
+            os.environ["NOVA_GIT_NO_AUTO_MERGE"] = self._no_auto
+        self._tmp.cleanup()
+
+    def _git(self, cwd, *args, check=True):
+        return subprocess.run(
+            ["git", *args], cwd=cwd, check=check,
+            capture_output=True, text=True,
+        )
+
+    def _seed_remote(self, files):
+        """把 files 作为远端的独立 `Initial commit` 推上去（模拟 GitHub 建仓）。"""
+        seed = self.base / "seed"
+        seed.mkdir()
+        for name, content in files.items():
+            path = seed / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+        self._git(seed, "init", "-q", "-b", "main")
+        self._git(seed, "config", "user.name", "seed")
+        self._git(seed, "config", "user.email", "seed@example.com")
+        self._git(seed, "add", ".")
+        self._git(seed, "commit", "-q", "-m", "Initial commit")
+        self._git(seed, "remote", "add", "origin", self.remote_url)
+        self._git(seed, "push", "-q", "origin", "main")
+
+    def _init_local(self):
+        self._git(self.local, "init", "-q", "-b", "main")
+        self._git(self.local, "config", "user.name", "local")
+        self._git(self.local, "config", "user.email", "local@example.com")
+        files = {
+            "pyproject.toml": '[project]\nname = "nova-book"\nversion = "0.1.0"\n',
+            "README.md": "# nova-book\n",
+            ".gitignore": "__pycache__/\n",
+            "LICENSE": "MIT local\n",
+        }
+        for name, content in files.items():
+            (self.local / name).write_text(content, encoding="utf-8")
+        self._git(self.local, "add", ".")
+        self._git(self.local, "commit", "-q", "-m", "chore(release): v0.1.0")
+        self._git(self.local, "remote", "add", "origin", self.remote_url)
+
+    def _log(self):
+        return self._git(self.local, "log", "--oneline").stdout
+
+    def _is_clean(self):
+        return self._git(self.local, "status", "--porcelain").stdout.strip() == ""
+
+    def test_auto_merges_unrelated_initial_commit(self):
+        from nova_forge.utils.project_meta import ensure_push_base
+
+        self._seed_remote({".gitignore": "*.pyc\n" * 100, "LICENSE": "MIT remote\n"})
+        self._init_local()
+        status = ensure_push_base("main", self.local)
+        self.assertIn("merged", status)
+
+        # 远端初始提交成为本地祖先 → push 可 fast-forward
+        self._git(self.local, "fetch", "-q", "origin", "main")
+        ancestor = self._git(
+            self.local, "merge-base", "--is-ancestor", "FETCH_HEAD", "HEAD",
+            check=False,
+        )
+        self.assertEqual(ancestor.returncode, 0)
+        # 双方历史均保留，且冲突文件沿用本地版本（-X ours）
+        self.assertIn("Initial commit", self._log())
+        self.assertIn("chore(release): v0.1.0", self._log())
+        self.assertEqual((self.local / "LICENSE").read_text(encoding="utf-8"), "MIT local\n")
+        self.assertEqual((self.local / ".gitignore").read_text(encoding="utf-8"), "__pycache__/\n")
+        self.assertTrue(self._is_clean())  # 无遗留冲突标记
+        # 幂等：再次调用不再重复合并
+        self.assertIn("up-to-date", ensure_push_base("main", self.local))
+
+    def test_refuses_unrelated_remote_with_real_content(self):
+        from nova_forge.utils.project_meta import ensure_push_base
+
+        self._seed_remote({"src/app.py": "print('remote')\n", "README.md": "# remote\n"})
+        self._init_local()
+        with self.assertRaises(RuntimeError) as ctx:
+            ensure_push_base("main", self.local)
+        self.assertIn("非初始化文件", str(ctx.exception))
+        self.assertIn("src/app.py", str(ctx.exception))
+        self.assertEqual(len(self._log().splitlines()), 1)  # 本地历史零改动
+        self.assertTrue(self._is_clean())
+
+    def test_no_auto_merge_env_blocks_merge(self):
+        from nova_forge.utils.project_meta import ensure_push_base
+
+        self._seed_remote({".gitignore": "*.pyc\n", "LICENSE": "MIT remote\n"})
+        self._init_local()
+        os.environ["NOVA_GIT_NO_AUTO_MERGE"] = "1"
+        with self.assertRaises(RuntimeError) as ctx:
+            ensure_push_base("main", self.local)
+        self.assertIn("关闭自动合并", str(ctx.exception))
+        self.assertEqual(len(self._log().splitlines()), 1)
+
+    def test_real_divergence_raises_readable_diagnostic(self):
+        """有共同祖先且远端领先：不擅自合并，给人工 rebase 指引。"""
+        from nova_forge.utils.project_meta import ensure_push_base
+
+        self._init_local()
+        self._git(self.local, "push", "-q", "origin", "main")
+        other = self.base / "other"
+        self._git(self.base, "clone", "-q", "-b", "main", self.remote_url, str(other))
+        self._git(other, "config", "user.name", "other")
+        self._git(other, "config", "user.email", "other@example.com")
+        (other / "extra.txt").write_text("remote work\n", encoding="utf-8")
+        self._git(other, "add", ".")
+        self._git(other, "commit", "-q", "-m", "feat: remote work")
+        self._git(other, "push", "-q", "origin", "main")
+
+        with self.assertRaises(RuntimeError) as ctx:
+            ensure_push_base("main", self.local)
+        self.assertIn("真实分叉", str(ctx.exception))
+        self.assertIn("pull --rebase", str(ctx.exception))
+        self.assertEqual(len(self._log().splitlines()), 1)  # 本地历史零改动
+
+    def test_fetch_failure_returns_skipped_without_raising(self):
+        from nova_forge.utils.project_meta import ensure_push_base
+
+        self._init_local()
+        missing = (self.base / "missing.git").as_posix()
+        self._git(self.local, "remote", "set-url", "origin", missing)
+        self.assertIn("skipped", ensure_push_base("main", self.local))
+        self.assertEqual(len(self._log().splitlines()), 1)
+
+    def test_run_git_only_self_heals_first_push_end_to_end(self):
+        """端到端：mock 掉 push/tag，验证命令链路自动完成基线自愈且不崩。"""
+        import types
+        from unittest import mock
+
+        from nova_forge.command import cmd_git
+
+        self._seed_remote({".gitignore": "*.pyc\n", "LICENSE": "MIT remote\n"})
+        self._init_local()
+        cwd = os.getcwd()
+        os.chdir(self.local)
+        try:
+            fake = types.SimpleNamespace(stdout="", stderr="", returncode=0)
+            with mock.patch.object(cmd_git, "run", return_value=fake) as mocked:
+                cmd_git.run_git_only()  # 历史版本在 push 处被 (fetch first) 拒绝
+            self.assertIn("Initial commit", self._log())
+            self.assertIn("合并远端初始化提交", self._log())
+            cmds = [c.args[0] for c in mocked.call_args_list]
+            self.assertTrue(any(c[:2] == ["git", "push"] for c in cmds))
+        finally:
+            os.chdir(cwd)
+
+
 class ResourceTests(unittest.TestCase):
     def test_tree_accepts_utf8_bom_structure_file(self):
         with tempfile.TemporaryDirectory() as tmp:
