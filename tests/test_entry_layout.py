@@ -41,7 +41,7 @@ class TestPlannedEntryLayout(unittest.TestCase):
         self.assertNotIn("src/t17_app/__main__.py", self.p.files)
         self.assertIn("src/t17_app/app.py", self.p.files)
         self.assertIn("src/t17_app/main.py", self.p.files)
-        self.assertEqual(len(self.p.files), 17)  # 改名不增减文件数
+        self.assertEqual(len(self.p.files), 18)  # T53：17 + FUNDING.yml（改名不增减）
 
     def test_app_is_thin_entry_with_reexport(self) -> None:
         app = self.p.files["src/t17_app/app.py"]

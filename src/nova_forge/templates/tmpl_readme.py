@@ -33,6 +33,8 @@ ${CB}
 ## 📜 License
 
 MIT License. See [LICENSE](https://github.com/$GITHUB_USER/$REPO_NAME/blob/main/LICENSE).
+
+$SPONSOR_LINE_EN
 """
 
 README_ZH_TMPL = """# $PROJECT_NAME 🌟
@@ -60,4 +62,6 @@ ${CB}
 ## 📜 开源协议
 
 MIT License。
+
+$SPONSOR_LINE_ZH
 """

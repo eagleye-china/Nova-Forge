@@ -2,6 +2,21 @@
 
 所有版本变更记录，遵循 [Semantic Versioning](https://semver.org/) 规范。
 
+## [Unreleased] — 12-01 06:50 T53 · GitHub 轻量赞赏挂链交由 scaffold 自动生成
+
+### ✨ Added（挂链能力固化 · 单一事实源）
+- `templates/tmpl_config.py` 新增 **`DEFAULT_SPONSOR_URL = "https://ifdian.net/a/eagleye168600"`** —— scaffold / prescript 两链路挂链网址的**唯一落点**；`templates/tmpl_funding.py` 新增 `FUNDING_TMPL`（两行注释 + `custom: ["$SPONSOR_URL"]`，与工作区四仓已生效 `.github/FUNDING.yml` **逐字一致**）+ `sponsor_lines(url)`（中英低调小字单一文案源）。
+- `core/scaffold_logic.py`：`COMMON_FILES` 纳入 `.github/FUNDING.yml`；`build_context` 注入 `SPONSOR_URL` / `SPONSOR_LINE_EN` / `SPONSOR_LINE_ZH`；README 双模板各带一行 `完全自愿 / 不设回报` 小字；新增 **`include_sponsor` 开关**（默认 True，False 时 FUNDING.yml + 双语文案三项一并退场、零残留）与 **`sponsor_url` override**；`prescript_overlay_plan` / `scaffold_file_plan` / `plan_project` / `render_project` / `scaffold_project` 全链同源透传。CLI 交互签名保持不变（不多问一句、守住「不招摇」），开关仅在 Python API 层。
+- `tests/test_sponsor_scaffold.py`（新增）：守护网址单一事实源、与四仓逐字一致、无 `github:` 键 / 旧域名 / 占位符、双链路同源、`manifest==files` 账实相符、`sponsor_url` 覆盖、opt-out 零残留、端到端落盘 + 幂等。
+
+### 🔧 Changed（账实一致 · 计数校准非放宽判据）
+- 因 `COMMON_FILES` 单一事实源新增 1 文件，prescript 全量清单 **17 → 18**（`manifest.files` / README 结构树 / GUI 文件组选框自动同源）。写死计数的 6 处测试断言同步校准：`test_scaffold_integration.py`（17→18，并把 FUNDING.yml 加入断言列表）、`test_file_choices.py`（17→18 / 16→17 ×2）、`test_direct_run.py`（17→18）、`test_entry_layout.py`（17→18）。上方各历史段落里的「17 个文件」为史料、**零回改**。
+
+### ✅ 验证（当前工作树实跑）
+- 挂链专项 + 计数相关：**49 passed / 10 subtests**；全库 pytest **230 passed / 1 存量 FAIL**（`test_migrate2nova.py::test_autodiscover_latest_freeze` 写死 `nova-api-1.11.0.json`、磁盘冻结面早已 `1.14.0`，**未被本轮改动、属存量挂账**，按「存量不修」如实登记、不圆场）。
+- ruff：本轮新增/改动 12 文件 **All checks passed**（零新增）。端到端 `scaffold_project` 落盘 **13 文件**含挂链、二次 `written=0` 幂等、 README 中英各恰 1 行。四仓 `FUNDING.yml` 逐字一致 4/4、生成链路（scaffold / overlay / plan_project）与四仓逐字一致 3/3、现行文件作为链接出现的旧域名残留 **零**。
+- **发布归 CSA**：本轮零 commit / push / tag / PyPI；`nova-forge` 工作树 12 项改动留待 CSA 处置，`pyproject.toml` 仍 `0.6.0`、不升版不重签。
+
 ## [Unreleased] — 11-28 10:24 prescript 纳入 P10 = NovaAIReport（十类配方）
 
 ### ✨ Added（prescript 打磨 · 十配方单源）

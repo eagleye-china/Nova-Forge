@@ -123,9 +123,10 @@ class TestPrescriptOverlay(unittest.TestCase):
         p = plan_project("chat", "/tmp/t13-overlay", "NovaChat App", "nova_chat_app", "0.5.0")
         for rel in ("LICENSE", "README_zh.md", "CHANGELOG.md",
                     "HOW_TO_PUBLISH.md", ".github/workflows/publish.yml",
+                    ".github/FUNDING.yml",  # T53 挂链随 COMMON_FILES 同源纳入
                     "project_structure.txt"):
             self.assertIn(rel, p.files, rel)
-        self.assertEqual(len(p.files), 17)
+        self.assertEqual(len(p.files), 18)  # T53：17 + 1（FUNDING.yml）
 
     def test_no_windows_case_collision_and_no_duplicate_entry(self) -> None:
         from nova_forge.prescript.render import plan_project

@@ -9,8 +9,10 @@ from .tmpl_config import (
     DEFAULT_DESC_ZH,
     DEFAULT_GITHUB_USER,
     DEFAULT_REAL_NAME,
+    DEFAULT_SPONSOR_URL,
     DEFAULT_VERSION,
 )
+from .tmpl_funding import FUNDING_TMPL, sponsor_lines
 from .tmpl_how_to_publish import HOW_TO_PUBLISH_TMPL
 from .tmpl_license import LICENSE_TMPL
 from .tmpl_mobile import MOBILE_MAIN_PY_TMPL, MOBILE_MAIN_QML_TMPL
@@ -28,7 +30,9 @@ __all__ = [
     "DEFAULT_DESC_ZH",
     "DEFAULT_GITHUB_USER",
     "DEFAULT_REAL_NAME",
+    "DEFAULT_SPONSOR_URL",
     "DEFAULT_VERSION",
+    "FUNDING_TMPL",
     "GITIGNORE_TMPL",
     "HOW_TO_PUBLISH_TMPL",
     "INIT_PY_TMPL",
@@ -39,4 +43,5 @@ __all__ = [
     "README_EN_TMPL",
     "README_ZH_TMPL",
     "WORKFLOW_TMPL",
+    "sponsor_lines",
 ]

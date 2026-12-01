@@ -85,7 +85,7 @@ class TestDualModeEntry(unittest.TestCase):
         py_names = sorted(p.name for p in self.pkg_dir.glob("*.py"))
         self.assertEqual(py_names, ["__init__.py", "app.py", "main.py"])
         data = json.loads((self.root / "prescript.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(data["files"]), 17)
+        self.assertEqual(len(data["files"]), 18)  # T53：17 + FUNDING.yml
         self.assertEqual(data["app"]["entry"], "t19_app.app:main")
 
     def test_product_entry_matches_generator(self) -> None:

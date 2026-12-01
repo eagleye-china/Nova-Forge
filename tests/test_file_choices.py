@@ -33,7 +33,7 @@ class TestFileChoices(unittest.TestCase):
 
     def test_full_choices_list_all_known_files(self) -> None:
         choices = file_choices(self.cfg)
-        self.assertEqual(len(choices), 17)
+        self.assertEqual(len(choices), 18)  # T53：17 + FUNDING.yml
         self.assertTrue(all(c["selected"] for c in choices))
         paths = [c["path"] for c in choices]
         for expected in ("pyproject.toml", "README.md", "prescript.json",
@@ -44,7 +44,7 @@ class TestFileChoices(unittest.TestCase):
         self.assertTrue(all(c["size"] >= 0 for c in choices))
 
     def test_summary_counts_only_selected(self) -> None:
-        self.assertEqual(plan_summary(self.cfg)["fileCount"], 17)
+        self.assertEqual(plan_summary(self.cfg)["fileCount"], 18)  # T53
         self.cfg.selected_files = ["pyproject.toml", "README.md"]
         summary = plan_summary(self.cfg)
         self.assertEqual(summary["fileCount"], 2)
@@ -58,12 +58,12 @@ class TestFileChoices(unittest.TestCase):
                                    if c["path"] != dropped]
         result = hatch(self.cfg, confirmed=True)
         self.assertTrue(result["ok"], result.get("message"))
-        self.assertEqual(result["summary"]["fileCount"], 16)
+        self.assertEqual(result["summary"]["fileCount"], 17)  # T53：18 - 1
 
         root = self.workspace / "demo_app"
         disk = sorted(str(p.relative_to(root)).replace("\\", "/")
                       for p in root.rglob("*") if p.is_file())
-        self.assertEqual(len(disk), 16)
+        self.assertEqual(len(disk), 17)  # T53
         self.assertNotIn(dropped, disk)
 
         manifest = json.loads((root / "prescript.json").read_text(encoding="utf-8"))

@@ -5,7 +5,9 @@
 > 身份：你是「小诺（Nova）」，资深 Python 工具链 / Qt 架构师；我是项目合作开发伙伴（称呼「伙伴」/ **CSA**）。全局身份、分工、发布边界以工作区根 `../PROMPT.md` 为准。
 > **2026-11-29 20:45 T32 入账**：工作区根账瘦身为总管入口，本库项目专属史料（prescript P10 / migrate2nova / 版本烙印与完整度措施）自本文件接续。跨库总账另见 `../PROMPT.md` / `../NOVA_WORKSPACE.md`，冲突时以磁盘最新版为准。
 >
-> **最后更新：2026-11-29 20:45**（T32 拆分入账；现行状态锚点截至 11-29 20:10 转场）
+> **🆕 12-01 06:50 T53 现行锚点（挂链能力固化）**：CSA「GitHub 仓库挂链的任务交给 nova-forge scaffold」→ `DEFAULT_SPONSOR_URL` 收进 `templates/tmpl_config.py` 作唯一事实源，新增 `tmpl_funding.py`（`FUNDING_TMPL` + `sponsor_lines()`），`COMMON_FILES` 纳入 `.github/FUNDING.yml`、README 双模板各一行低调小字；`include_sponsor`（默认 True / 可关）与 `sponsor_url`（可覆盖）经 `scaffold_file_plan` / `prescript_overlay_plan` / `plan_project` / `render_project` / `scaffold_project` 全链同源透传，**CLI 交互签名不动**。写死计数 17→18（6 处测试断言账实校准、判据零放宽）；门禁 49 passed / 全库 230 passed + 1 存量 FAIL（migrate2nova 冻结面 1.11.0→1.14.0 欠账、非本轮引入、存量不修）；ruff 全净；端到端落盘 13 文件含挂链且幂等；四仓 + 三生成链路 FUNDING 逐字一致。**零发布**（工作树 12 项留 CSA）。明细 `CHANGELOG.md` 12-01 段 + `../.workbuddy/memory/2026-12-01.md` T53 段。
+>
+> **最后更新：2026-12-01 06:50**（T53 挂链能力固化；下方 11-29 T32 拆分入账为史料、逐字不回改）
 
 ---
 

@@ -77,18 +77,26 @@ def scaffold_project(
     include_entry_py: bool = True,
     include_entry_qml: bool = True,
     include_project_structure: bool = True,
+    include_sponsor: bool = True,
+    sponsor_url: str | None = None,
     init_git: bool = False,
     **overrides,
 ) -> dict:
     """非交互入口：给定项目绝对路径，直接补齐完整工程骨架。
 
     prescript 确认孵化后调用本函数，把通用工程文件（LICENSE / README_zh /
-    CHANGELOG / HOW_TO_PUBLISH / publish.yml / project_structure.txt）叠加到
-    配方工程；同名文件已存在时安全跳过，绝不覆盖 prescript 的专属产物。
+    CHANGELOG / HOW_TO_PUBLISH / publish.yml / FUNDING.yml /
+    project_structure.txt）叠加到配方工程；同名文件已存在时安全跳过，绝不覆盖
+    prescript 的专属产物。
 
     ``init_git`` 默认 False：prescript 的 manifest==disk 契约要求目录内只有
     清单文件，自动生成 ``.git/`` 会污染该断言。CLI 主入口 ``run_scaffolder``
     默认开启，保证「scaffold 创建的项目」开箱即是 Git 仓库。
+
+    T53：``include_sponsor`` 默认 True —— 新建工程自带 `.github/FUNDING.yml`
+    与双语 README 低调一行（网址单一事实源见 ``templates.tmpl_config``）。
+    传 False 则三项一并退场；``sponsor_url`` 可覆盖网址。CLI 交互入口不多问
+    一句、签名保持不变（守住既有 CLI 契约与「不招摇」初衷），开关仅在 API 层。
 
     Returns:
         ``{"ok", "written", "skipped", "root", "projectName", "git"}`` 结构化结果。
@@ -100,10 +108,13 @@ def scaffold_project(
     )
 
     root = Path(target_root).expanduser().resolve()
+    if sponsor_url:
+        overrides["sponsor_url"] = sponsor_url
     plan = scaffold_file_plan(
         root, is_mobile=is_mobile, include_entry_py=include_entry_py,
         include_entry_qml=include_entry_qml,
-        include_project_structure=include_project_structure, **overrides,
+        include_project_structure=include_project_structure,
+        include_sponsor=include_sponsor, **overrides,
     )
     ctx = build_context(root, is_mobile=is_mobile, **overrides)
 

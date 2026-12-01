@@ -20,7 +20,9 @@ from ..templates import (
     DEFAULT_DESC_ZH,
     DEFAULT_GITHUB_USER,
     DEFAULT_REAL_NAME,
+    DEFAULT_SPONSOR_URL,
     DEFAULT_VERSION,
+    FUNDING_TMPL,
     GITIGNORE_TMPL,
     HOW_TO_PUBLISH_TMPL,
     INIT_PY_TMPL,
@@ -31,6 +33,7 @@ from ..templates import (
     README_EN_TMPL,
     README_ZH_TMPL,
     WORKFLOW_TMPL,
+    sponsor_lines,
 )
 
 # 目录条目哨兵：与合法的空文件（如 project_structure.txt = ""）严格区分
@@ -47,6 +50,9 @@ COMMON_FILES: tuple[tuple[str, str], ...] = (
     ("CHANGELOG.md", CHANGELOG_TMPL),
     ("HOW_TO_PUBLISH.md", HOW_TO_PUBLISH_TMPL),
     (".github/workflows/publish.yml", WORKFLOW_TMPL),
+    # T53：GitHub 仓库页轻量赞赏挂链（仅 custom，不启用 GitHub Sponsors）。
+    # 网址由 build_context 注入 $SPONSOR_URL，与 README 小字共用单一事实源。
+    (".github/FUNDING.yml", FUNDING_TMPL),
 )
 
 # 桌面端专属：入口 py + qml + 空目录
@@ -86,8 +92,14 @@ def build_context(
     desc_en: str | None = None,
     desc_zh: str | None = None,
     is_mobile: bool = False,
+    sponsor_url: str | None = None,
 ) -> dict[str, object]:
-    """按路径末段智能派生全部模板变量，调用方可覆盖任意项。"""
+    """按路径末段智能派生全部模板变量，调用方可覆盖任意项。
+
+    T53：``sponsor_url`` 覆盖赞赏主页（默认取 ``DEFAULT_SPONSOR_URL``），
+    ``SPONSOR_LINE_*`` 由 ``sponsor_lines()`` 单一文案源派生，供 FUNDING.yml
+    与双语 README 共用，避免三处模板各写一份网址而漂移。
+    """
     root = Path(target_root).resolve()
     folder_name = root.name
     module_name = module_name_from_path(root)
@@ -100,6 +112,8 @@ def build_context(
         default_en = DEFAULT_DESC_EN
         default_zh = DEFAULT_DESC_ZH
     now = datetime.datetime.now()
+    url = sponsor_url or DEFAULT_SPONSOR_URL
+    line_en, line_zh = sponsor_lines(url)
     return {
         "PROJECT_NAME": project_name or default_project_name,
         "REPO_NAME": repo_name or default_repo_name,
@@ -115,6 +129,9 @@ def build_context(
         "MODULE_NAME": module_name,
         "DEPS": DEFAULT_DEPS,
         "CB": CB,
+        "SPONSOR_URL": url,
+        "SPONSOR_LINE_EN": line_en,
+        "SPONSOR_LINE_ZH": line_zh,
     }
 
 
@@ -139,6 +156,7 @@ def scaffold_file_plan(
     include_entry_qml: bool = True,
     include_entry_py: bool = True,
     include_project_structure: bool = True,
+    include_sponsor: bool = True,
     **overrides: str | None,
 ) -> dict[str, str | None]:
     """生成完整工程骨架清单（纯内存，不落盘）。
@@ -152,13 +170,22 @@ def scaffold_file_plan(
             ``main.py`` 是真正的启动器、``app.py`` 是薄入口，叠加时须关掉，
             避免用占位模板覆盖启动器（T17 改名后同名，风险更高）。
         include_project_structure: 是否含空的 ``project_structure.txt``。
+        include_sponsor: 是否挂 GitHub 轻量赞赏链接（T53）。默认 True：
+            ``.github/FUNDING.yml`` + 双语 README 低调一行；传 False 时三项
+            一并退场、零残留（守住「不招摇、可自选」的初衷）。网址可由
+            ``sponsor_url`` override 覆盖。
         **overrides: 覆盖 build_context 的任意模板变量（如 project_name）。
 
     Returns:
         相对路径 → 内容；``DIR_SENTINEL``（None）表示目录，空串是合法空文件。
     """
     ctx = build_context(target_root, is_mobile=is_mobile, **overrides)
+    if not include_sponsor:
+        ctx["SPONSOR_LINE_EN"] = ""
+        ctx["SPONSOR_LINE_ZH"] = ""
     files = resolve_templates(COMMON_FILES, ctx)
+    if not include_sponsor:
+        files.pop(".github/FUNDING.yml", None)
     specific = MOBILE_FILES if is_mobile else DESKTOP_FILES
     for rel, text in specific:
         if rel == "src/$MODULE_NAME/main.py" and not include_entry_py:
@@ -185,21 +212,28 @@ _PRESCRIPT_EXCLUDE_PREFIXES = (
 
 def prescript_overlay_plan(
     target_root: str | Path, *, app_name: str | None = None, package: str | None = None,
+    include_sponsor: bool = True, sponsor_url: str | None = None,
 ) -> dict[str, str]:
     """prescript 工程叠加的 scaffold 通用文件清单（纯内存）。
-
 
     只补 prescript 11 文件清单里没有的工程治理文件：LICENSE / README_zh.md /
     CHANGELOG.md / HOW_TO_PUBLISH.md / .github/workflows/publish.yml /
     project_structure.txt。同名文件一律由 prescript 版本保留。
+
+    T53：``.github/FUNDING.yml`` 随 ``COMMON_FILES`` 单一事实源自动纳入，
+    与 scaffold 主链路同源；``include_sponsor=False`` 一并退场，
+    ``sponsor_url`` 可覆盖网址。
     """
     overrides: dict[str, str | None] = {}
     if app_name:
         overrides["project_name"] = app_name.lower().replace(" ", "-").replace("_", "-")
     if package:
         overrides["project_name"] = package.replace("_", "-")
+    if sponsor_url:
+        overrides["sponsor_url"] = sponsor_url
     plan = scaffold_file_plan(target_root, include_entry_py=False,
-                              include_entry_qml=False, **overrides)
+                              include_entry_qml=False,
+                              include_sponsor=include_sponsor, **overrides)
     overlay: dict[str, str] = {}
     for rel, text in plan.items():
         if rel == "project_structure.txt":
