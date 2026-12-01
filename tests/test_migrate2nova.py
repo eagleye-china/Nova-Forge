@@ -57,12 +57,36 @@ class TestFreezeIsOnlySource(unittest.TestCase):
     """法源链：映射表由冻结面自动生成，无手写 Nova 类型清单。"""
 
     def test_autodiscover_latest_freeze(self) -> None:
+        """T81 账实校准：期望值由磁盘冻结面现读派生，禁硬编码版本号。
+
+        ``discover_freeze()`` 的契约是「零硬编码版本号，api/ 内最新版本自动接管」；
+        旧断言把期望锁死在 1.11.0 时点，与实现契约及现行 1.16.0 冻结面账实不符。
+        本判据改为：① 扫 api/ 取版本最高者；② discover 必须命中它；③
+        load_freeze 的 apiVersion / packageVersion / fingerprint / count 与
+        该 JSON 逐字段互证。判据方向不变且更严（多字段 + 自动跟随）。
+        史料：显式路径 1.11.0 / 147 类型的回归见下一测试，逐字不回改。
+        """
+        api_dir = ROOT.parent / "pyside-nova" / "api"
+        candidates = sorted(api_dir.glob("nova-api-*.json"))
+        self.assertTrue(candidates, "api/ 下必须有冻结面 JSON")
+
+        def _ver(p: Path) -> tuple[int, ...]:
+            parts: list[int] = []
+            for chunk in p.stem.removeprefix("nova-api-").split("."):
+                digits = "".join(ch for ch in chunk if ch.isdigit())
+                parts.append(int(digits) if digits else 0)
+            return tuple(parts)
+
+        latest = max(candidates, key=_ver)
+        raw = json.loads(latest.read_text(encoding="utf-8"))
         path = discover_freeze()
-        self.assertEqual(path.name, "nova-api-1.11.0.json")
+        self.assertEqual(path.resolve(), latest.resolve())
         index = load_freeze()
-        self.assertEqual(index.api_version, "1.11.0")
-        self.assertEqual(index.count, 147)
-        self.assertEqual(index.fingerprint, "9966483dda5a53c4")
+        self.assertEqual(index.api_version, raw["apiVersion"])
+        self.assertEqual(index.package_version, raw["packageVersion"])
+        self.assertEqual(index.fingerprint, raw["fingerprint"])
+        self.assertEqual(index.count, raw["counts"]["total"])
+        self.assertEqual(index.count, len(raw["types"]))
 
     def test_explicit_path_and_bad_schema(self) -> None:
         index = load_freeze(ROOT.parent / "pyside-nova" / "api" / "nova-api-1.11.0.json")
