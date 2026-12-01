@@ -1,6 +1,6 @@
 # tests/test_prescript.py
 # 创建时间：星期四 2026-11-26 16:02
-"""prescript 子命令回归测试：十类配方 / 七槽宿主 / 十舞台 / 清单一致 / CLI 行为。"""
+"""prescript 子命令回归测试：十二类配方 / 七槽宿主 / 十二舞台 / 清单一致 / CLI 行为。"""
 
 from __future__ import annotations
 
@@ -25,12 +25,12 @@ SEVEN_SLOTS = ("globalSlot", "recipeSlot", "stageSlot", "validateSlot",
 
 class TestCatalog(unittest.TestCase):
     def test_nine_kinds_stable(self) -> None:
-        # 十配方：P1~P9 稳定不复用 + P10=NovaAIReport 纳入孵化清单；宿主仍不参与配方。
-        self.assertEqual(len(KINDS), 10)
+        # 十二配方：P1~P10 稳定不复用 + P11=NovaKiosk / P12=NovaSmart 纳入孵化清单；宿主仍不参与配方。
+        self.assertEqual(len(KINDS), 12)
         self.assertEqual(tuple(k.recipe for k in KINDS),
-                         tuple(f"P{i}" for i in range(1, 11)))
-        self.assertEqual(len({k.code for k in KINDS}), 10)
-        self.assertEqual(len({k.shell for k in KINDS}), 10)
+                         tuple(f"P{i}" for i in range(1, 13)))
+        self.assertEqual(len({k.code for k in KINDS}), 12)
+        self.assertEqual(len({k.shell for k in KINDS}), 12)
         self.assertNotIn("NovaIncubator", [k.shell for k in KINDS])
         self.assertIn("NovaAIReport", [k.shell for k in KINDS])
 
@@ -74,13 +74,13 @@ class TestPlan(unittest.TestCase):
                     self.assertIn(slot + ":", main, kind.code + " 缺 " + slot)
 
     def test_only_one_preset_loaded(self) -> None:
-        # 回归：JS 里 "false" 是非空字符串会被判真 → 十项全显示「已装载」
+        # 回归：JS 里 "false" 是非空字符串会被判真 → 十二项全显示「已装载」
         for kind in KINDS:
             with self.subTest(kind=kind.code):
                 project = plan_project(kind.code, ROOT / "tmp", "Demo")
                 main = project.files["src/demo/qml/Main.qml"]
                 self.assertEqual(main.count('"loaded": true'), 1, kind.code)
-                self.assertEqual(main.count('"loaded": false'), 9, kind.code)
+                self.assertEqual(main.count('"loaded": false'), 11, kind.code)
 
     def test_manifest_matches(self) -> None:
         project = plan_project("chat", ROOT / "tmp", "Mei Chat")

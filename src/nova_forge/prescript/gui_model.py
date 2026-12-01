@@ -1,9 +1,9 @@
 # src/nova_forge/prescript/gui_model.py
 # 创建时间：星期四 2026-11-26 19:44
-"""prescript --gui 的纯逻辑层：配置态 / 十配方单源 / 三重校验 / 落盘闸门。
+"""prescript --gui 的纯逻辑层：配置态 / 十二配方单源 / 三重校验 / 落盘闸门。
 
 本模块**不导入 PySide6**，便于无头回归测试；Qt 桥接在 ``bridge/prescript_bridge.py``。
-唯一事实源：``catalog.KINDS``（十配方）、``render.plan_project`` / ``render_project``。
+唯一事实源：``catalog.KINDS``（十二配方）、``render.plan_project`` / ``render_project``。
 
 治理铁律（对齐 pyside-nova ``NovaIncubator`` 契约）：
 ``hatch()`` 必须显式 ``confirmed=True`` 才落盘；壳的 ``freezeRequested()`` 只 emit
@@ -80,7 +80,7 @@ def resolve_target(cfg: GUIConfig) -> tuple[Path, str, str]:
 
 
 def kind_rows() -> list[dict]:
-    """十类配方全量行：GUI 配方库 / 下拉框 / 证书区共用同一份数据。"""
+    """十二类配方全量行：GUI 配方库 / 下拉框 / 证书区共用同一份数据。"""
     return [
         {
             "code": k.code,
@@ -143,7 +143,7 @@ def _display_text(text: str) -> str:
 def component_doc(kind_code: str) -> dict:
     """当前选中应用的组件说明文档（pyside-nova ``docs/components/<shell>.md``）。
 
-    T16：英雄卡 README 按钮展示的就是这批 md——十配方 ``Kind.shell`` 与
+    T16：英雄卡 README 按钮展示的就是这批 md——十二配方 ``Kind.shell`` 与
     ``docs/components/<shell>.md`` 一一对应，文件名由 catalog 单一事实源推导，
     不另立映射台账。文档是 ``gen_apidocs.py`` 的生成物，本函数只读不改。
 
@@ -241,9 +241,9 @@ def validate_config(cfg: GUIConfig) -> list[dict]:
     contract_pkg = pkg or normalise_package(name or "prescript_app")
     pkg_ok = contract_pkg == normalise_package(contract_pkg)
     shell_ok = bool(spec and spec.shell.startswith("Nova"))
-    contract_ok = pkg_ok and shell_ok and len(KINDS) == 10
+    contract_ok = pkg_ok and shell_ok and len(KINDS) == 12
     contract_detail = (
-        f"包名 {contract_pkg} · 壳 {spec.shell if spec else '—'} · API {API_VERSION} · 十配方单源"
+        f"包名 {contract_pkg} · 壳 {spec.shell if spec else '—'} · API {API_VERSION} · 十二配方单源"
         if contract_ok else f"包名 {contract_pkg} 或壳契约不合规"
     )
 

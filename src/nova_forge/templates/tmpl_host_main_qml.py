@@ -8,7 +8,7 @@ prescript 孵化出的那个应用的七槽宿主主窗口，与 nova-forge 自�
 
 七槽各司其职（与 pyside-nova 孵化器「无业务语义骨架」契约一致）：
 globalSlot  应用身份 / 配方代号 / 主题与封版入口
-recipeSlot  十类配方库（当前装载 / 其余可孵化）
+recipeSlot  十二类配方库（当前装载 / 其余可孵化）
 stageSlot   所选组合根的完整业务舞台（Stage.qml）
 validateSlot 三重校验 + 性能承诺
 pipelineSlot CARF 四阶段进度
@@ -173,7 +173,7 @@ ApplicationWindow {
             }
         }
 
-        // ② 十类配方库：当前装载高亮，其余标注可孵化命令
+        // ② 十二类配方库：当前装载高亮，其余标注可孵化命令
         recipeSlot: Item {
             anchors.fill: parent
             Column {
@@ -185,7 +185,7 @@ ApplicationWindow {
                     font { pixelSize: NovaTheme.fontS; bold: true }
                 }
                 Text {
-                    text: "nova-forge prescript · 十类应用"
+                    text: "nova-forge prescript · 十二类应用"
                     color: NovaTheme.textMuted
                     font.pixelSize: 9
                 }

@@ -2,7 +2,7 @@
 # 创建时间：星期四 2026-11-26 19:52
 """prescript GUI 式子命令回归测试（纯逻辑层，不导入 PySide6，规避 pytest 生命周期 SIGSEGV）。
 
-覆盖：十配方单源 / 三重校验 / 预览不落盘 / **人工确认闸门** / 落盘四重静态校验
+覆盖：十二配方单源 / 三重校验 / 预览不落盘 / **人工确认闸门** / 落盘四重静态校验
 / QML 七槽装配与治理契约 / CLI 默认 GUI 与带参数 CLI 的分发。
 """
 from __future__ import annotations
@@ -37,16 +37,16 @@ def _cfg(tmp: str, **overrides) -> gui_model.GUIConfig:
 class TestKindSource(unittest.TestCase):
     def test_nine_kinds_single_source(self) -> None:
         rows = gui_model.kind_rows()
-        self.assertEqual(len(rows), 10)
+        self.assertEqual(len(rows), 12)
         self.assertEqual([r["code"] for r in rows], list(KIND_CODES))
-        self.assertEqual([r["recipe"] for r in rows], [f"P{i}" for i in range(1, 11)])
+        self.assertEqual([r["recipe"] for r in rows], [f"P{i}" for i in range(1, 13)])
         self.assertEqual({r["shell"] for r in rows}, {k.shell for k in KINDS})
         self.assertNotIn("NovaIncubator", [r["shell"] for r in rows])
         self.assertIn("NovaAIReport", [r["shell"] for r in rows])
 
     def test_kind_options_shape(self) -> None:
         options = gui_model.kind_options()
-        self.assertEqual(len(options), 10)
+        self.assertEqual(len(options), 12)
         for opt in options:
             self.assertEqual(set(opt), {"label", "value"})
         self.assertEqual([o["value"] for o in options], list(KIND_CODES))
@@ -318,7 +318,7 @@ class TestStagePreview(unittest.TestCase):
         self.assertFalse((Path(tempfile.gettempdir()) / "nova-forge-preview" / "wat").exists())
 
     def test_qml_preview_overlay_contract(self) -> None:
-        """预览浮层：NovaCard 承载 + 九配方 chips 切换 + Esc 关闭 + 实装口径注释。"""
+        """预览浮层：NovaCard 承载 + 十二配方 chips 切换 + Esc 关闭 + 实装口径注释。"""
         qml = (SRC / "nova_forge" / "ui" / "qml" / "prescript_main.qml").read_text(encoding="utf-8")
         for token in ("previewOverlay", "previewLoader", "bridge.previewStage(",
                       "NovaCard { anchors.fill: previewBox", "clickable: true",

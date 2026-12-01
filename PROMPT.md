@@ -5,6 +5,8 @@
 > 身份：你是「小诺（Nova）」，资深 Python 工具链 / Qt 架构师；我是项目合作开发伙伴（称呼「伙伴」/ **CSA**）。全局身份、分工、发布边界以工作区根 `../PROMPT.md` 为准。
 > **2026-11-29 20:45 T32 入账**：工作区根账瘦身为总管入口，本库项目专属史料（prescript P10 / migrate2nova / 版本烙印与完整度措施）自本文件接续。跨库总账另见 `../PROMPT.md` / `../NOVA_WORKSPACE.md`，冲突时以磁盘最新版为准。
 >
+> **🆕 12-01 13:15 T58 现行锚点（十二类配方 + 壳组件四件套机检）**：CSA 明示把 `NovaKiosk`/`NovaSmart` 加入 prescript、并确立今后创建壳组件的四项强制约定。新增 P11 `kiosk` / P12 `smart` + `INCUBABLE_SHELLS` 12 项 + 两个 Stage + 13 枚应用图标 + 13 枚壳组件徽标（`gen_shell_emblems.py`）；十类/十配方全量校准为十二类/十二配方。唯一法源 `knowledge-base/壳组件创建与孵化接入SOP-v1.0.0.md` + 双向机检 `tests/test_shell_incubation.py`（15 passed / 52 subtests）。全库 245 passed / 93 subtests + 1 存量 FAIL（`test_migrate2nova` 写死 1.11.0），新增文件 ruff 全净。零发布。明细 `CHANGELOG.md` 12-01 13:15 段 + `../.workbuddy/memory/2026-12-01.md` T58 段。
+>
 > **🆕 12-01 06:50 T53 现行锚点（挂链能力固化）**：CSA「GitHub 仓库挂链的任务交给 nova-forge scaffold」→ `DEFAULT_SPONSOR_URL` 收进 `templates/tmpl_config.py` 作唯一事实源，新增 `tmpl_funding.py`（`FUNDING_TMPL` + `sponsor_lines()`），`COMMON_FILES` 纳入 `.github/FUNDING.yml`、README 双模板各一行低调小字；`include_sponsor`（默认 True / 可关）与 `sponsor_url`（可覆盖）经 `scaffold_file_plan` / `prescript_overlay_plan` / `plan_project` / `render_project` / `scaffold_project` 全链同源透传，**CLI 交互签名不动**。写死计数 17→18（6 处测试断言账实校准、判据零放宽）；门禁 49 passed / 全库 230 passed + 1 存量 FAIL（migrate2nova 冻结面 1.11.0→1.14.0 欠账、非本轮引入、存量不修）；ruff 全净；端到端落盘 13 文件含挂链且幂等；四仓 + 三生成链路 FUNDING 逐字一致。**零发布**（工作树 12 项留 CSA）。明细 `CHANGELOG.md` 12-01 段 + `../.workbuddy/memory/2026-12-01.md` T53 段。
 >
 > **最后更新：2026-12-01 06:50**（T53 挂链能力固化；下方 11-29 T32 拆分入账为史料、逐字不回改）
@@ -87,3 +89,32 @@
 3. 交付必带：CHANGELOG → 测试 → 门禁 → 账本闭环；红灯先定性（工具/环境 vs 产品）。
 4. 史料不圆场 · 账实不符必校准 · 退场不留残影 · 法源链不留悬空。
 5. 播报后不自行开工；发布归 CSA；交付即记账。
+
+## 15:xx · T59 封版 + 治理基线重锚 + 全链 6→7 + 画廊 A 档 + 书稿第 7~12 章（CSA「接受你的建议，后面一气呵成」· 本轮一气呵成完现）
+
+- **授权与顺序**：CSA 明示接受建议、一气呵成。按依赖微调为**先 T59 封版重签、再重锚治理基线**——反序会把基线锚在旧指纹上、封版后须二次重锚（白做一遍）。
+- **T59 封版（NovaSmart 卓越智慧工厂 · 认知底座舞台壳）**：
+  - 全库口径扫描 → 双 README（EN/ZH）「industrial HMI」描述改为认知底座（含 T59 同版封版重签注记）、`knowledge-base/壳组件创建与孵化接入SOP-v1.0.0.md` 旧定位句校准、`catalog.py` P12 行业枚举移除（**P11 Kiosk 的三角色/联锁/断连是它自己的契约，零改动**）、`stages.py:2419` 属 P10 `aireport` 样板不动。
+  - **J 组机检**：`nova-forge/tests/test_shell_incubation.py` 新增 6 项「零具体 HMI 语义」判红；用**精确判据**（只扫剥掉 `//` 注释后的本体代码，因文件头本就是否定式声明）+ 正向锁。15 → **21 passed / 52 subtests**。
+  - **生成器链重跑**：`gen_api_freeze.py` → `gen_component_list.py` → `gen_apidocs.py`；**新指纹 `d7a35b44aabff803`**（`1.16.0`/157 同版未发布封版重签、不跳版本；旧 `c08fac3babdcf539` 转史料零回改）。`docs/components/NovaSmart.md` 与 `docs/ai/api/NovaSmart.json` 自动翻转为「愿景区 + 全局视界带 + 能力域导航 + 主舞台 + 证据带 + 基座带 + 人在回路闸门」；双 README 指纹同步。
+- **治理基线重锚（CSA 明示授权）**：`parity/governance_rules.json` 的 `frozen_anchors` 由 `1.14.0/155/35c0bf7d49e5929a` 重锚到 `1.16.0/157/d7a35b44aabff803`；`ratchet_policy.baseline_body` 切到**新建** `parity/archive/governance-baseline-t59.json`（旧归档一律零回改）；写 `calibration_note = T59-sealed-recalibration`（`authorized_by` / `supersedes` / `reason` / `items` / `not_relaxed`），旧 T49-F1 注记移入 `calibration_note_history` 保留为史料。`gen_governance_baseline.py --apply` → `--check` 五重 PASS；棘轮 **77/80 → 80/80**；`test_t45_members` / `test_t46_belonging` / `test_governance_baseline` **28 passed**。**边界：未改 monotone 方向、未删指标、未放宽容差**——是重锚让账实一致，不是擦红线凑绿。
+- **全链书数 6→7（T52 同规格）**：`scripts/wordcount.py`（TARGETS / `--target` choices / 七书文案 + 保守下界 30,000）→ `reports/wordcount.json --write`（**七书合计 1,188,548**）· `bridge.py`（BOOK_META / COVER_SOURCES / COVER_PROGRAMMATIC / 两处硬编码元组 / 文案）· `resources_rc.qrc` 登记 + `pyside6-rcc` 重编译（7/7 可读）· `CommandPage.qml` **补第 7 个 `NovaCarouselSlide`** + 选书说明 · `verify_studio.py` 全链断言 6→7（qrc / carousel count / covers / src / origin / asset / 卷首目录 / 全尺寸封皮映射）· `README_zh.md` 门禁注释。
+  - **单一权威源收口**：书内 `tools/make_cover.py` 改为只产 1536×2048 全尺寸母版；480×640 qrc 缩略统一由 `src/nova_book/studio/make_covers.py` 派生（七本同规格）。消除双源产出同一文件导致的字节不一致（187,218 B vs 188,489 B）；ch01 / 全书纲领 / README 表述同步。
+  - 补漏：`nova-forge/src/nova_forge/cli.py:174` 的 `-k` 帮助原仅列 10 类 → 补齐 12 类（含 `kiosk` / `smart`），`-k kiosk --dry-run` 实证通过。
+- **画廊 A 档（真机落地）**：新建 `books/book20261201_01/tools/gen_gallery.py`，`QQuickView` + offscreen + `QQuickWindow.grabWindow()` 出 **5 组件 × 明暗 2 态 = 10 张 640×360 PNG**（`nova-book/images/gallery/`）。**两次真实失败全记录**：① 模板多一个 `}` → QML Syntax error；② 4 处臆造属性名（`outline` / `label` / `caption` / `checked` 只读）→ 真机报错，改从 `api/nova-api-1.16.0.json` 读真实 props 并换 `NovaToggle` → `NovaLinearProgress`。`build.py` 新增 `_for_anthology()` 路径改写（单篇 `../../../images/` ↔ 合订本 `../images/`），修掉合订本裂图。
+- **书稿第 7~12 章（六卷十二章全完）**：ch07 21→23 组合根 / ch08 prescript 孵化器 / ch09 组件 Usage 画廊 / ch10 从截图到可跑 / ch11 门禁坑位与诚实边界 / ch12 三十分钟上手。**章节合计 29,146 汉字 · 合订本 35,020 汉字**；`--target all` 七书达标 **PASS / EXIT=0**。
+- **门禁实跑（如实）**：`check_all.py --tier static` **3/3 PASS · EXIT=0** · 棘轮 **80/80** · `build.py --check` 幂等 **14/14** · `wordcount.py --check` 零漂移 / `--target all` EXIT=0 · **PASS 工作室自检全绿 · Qt 坏消息 0** · `nova-forge` prescript + shell **36 passed / 81 subtests** · ruff **本轮新增/改动文件全净**（`wordcount.py` 的 `UP009` 为存量，`coding` 行零改动，挂账不修）。
+- **分片复验（如实，禁虚报）**：26 文件 **18 PASS / 6 FAIL / 2 CRASH**，工具自报**退出码 1**。重锚消掉 3 个新增 FAIL（t45/t46/governance）；6 个 FAIL 全为**存量硬编码历史锚**（`test_api_freeze` 锚 `1.11.0`，把 `NovaSplitter`/`NovaSmart` 都报成新增，CSA 已拍板不改凑绿）；2 CRASH 为坑位 49 硬边界。`test_t49_new_components` 本轮由 PASS → FAIL 属**二次分片 300s 超时**、非代码回归。外层 `echo "REAL_EXIT=$?"` 的 0 是 `tail` 的退出码、不是全绿。
+- **边界**：零 commit / push / tag / PyPI / 站点；发布归 CSA。冻结面现行 `1.16.0` / 157 / **`d7a35b44aabff803`**。
+
+## 16:xx · T61 存量硬锚清理专项 + 画廊 B 档（CSA「你完成 1、2；我发布 3」· 完现）
+
+- **授权边界**：①② 由小诺完成、③ 发布归 CSA；小诺零 commit/push/tag/PyPI，改动全在工作树（CSA 发布时须纳入）。
+- **① 5 个存量 FAIL 清零**（分片 18 PASS/6 FAIL/2 CRASH → **23 PASS/1 FAIL/2 CRASH**，工具自报退出码仍 1）：新增 `tests/nova_anchor.py` 为测试锚点唯一派生源（版本号/清单名/类型数/指纹/qmldir 导出数从事实源派生、判据强度不降）；`test_api_freeze`/`test_nova_table`/`test_parity_breadth`/`test_parity_matrix` 不再写死 `1.11.0`/`147`/`9966483…`/`1932`/`862`/`53`，改为清单⇄qmldir⇄治理锚三方一致 + 批次⇄汇总守恒 + 视图由生成物重渲染。
+- **`test_i18n` 不是锚点陈旧，是真 bug**：`NovaBreadcrumbs.qml` RTL 游标误从块左缘起算（400 宽容器里三条落在 -25/-173/-306），改从块右缘起算后 328/180/47，41 passed，登记 **坑位 87**；私有 `_layout` 实现改动 → 指纹 `d7a35b44aabff803` 零漂移。
+- `parity/scope.json` 12 条 P0 证据按磁盘事实重算派生字段（人工审计字段零改动、未重新人工审计，新增 `disk_evidence_recalibrated_at` 注记）；`docs/PARITY_MATRIX.md` 由 `render_view(matrix, scope)` 重渲染修 `view_body=DRIFT`；`parity/matrix.json` **零回改**——其冻结面仍停在 `1.14.0`，前移须 CSA 明示 + calibration + `--force-resign`（生成器守卫拒绝擅自覆写）。
+- 余 1 FAIL = `test_t49_new_components.py` 二次分片 300s 超时/存量断言；2 CRASH = `test_a11y`/`test_smoke` 坑位 49 硬边界；**不称全绿**。
+- **② 画廊 B 档**：新建 `nova-book/books/book20261201_01/tools/gen_gallery_full.py`，四条机检规则（只取 kind=component、17 单例跳过；PREFERRED 白名单+字母序≤3 props；按声明类型给值、真机报错精确剔除肇事属性后重试；标题带以下墨量<0.2% 判空不入廊）。产物 `nova-book/images/gallery/b/` **130 类型 × 明暗 2 态 = 260 张 640×360 真机图** + `index.json` + `gallery_b_plan.json`；未入廊 10（6 空白子项 + 4 Handle 不可独立实例化）、剔属性 3 个，**130 不冒充 157**；拆 18 独立子进程避坑位 49、零崩溃片，`--check` PASS（齐备 + 无残留）。ch09 9.7 改写「B 档：把规则写进生成器」，书稿重建 14/14 幂等。
+- **门禁**：静态 3/3 PASS·EXIT=0 · 棘轮 80/80 · `check_parity_ops` PASS · `gen_parity_matrix --check` PASS · `build.py --check` 14/14 · `wordcount --check` 零漂移 / `--target all` PASS · 工作室自检 PASS（Qt 坏消息 0）· 新增/改动 py ruff 全净。
+- **字数新锚**：第七部 source_total **35,267** / 合订本 **35,532**；七书合计 **1,201,838**（旧 `1,188,548` 转史料不回改）。
+- **待明示**：矩阵冻结面前移到 1.16.0 · P0 证据计数已机器重算但未重新人工审计（建议复核 8 条）· 画廊 C 档 · 发布归 CSA。

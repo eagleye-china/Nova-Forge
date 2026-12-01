@@ -3,7 +3,7 @@
 """T16：英雄卡 README 按钮（当前选中应用的组件说明 md）+ 左右轨隐显按钮归位。
 
 内容源由 CSA 2026-11-27 指定：``pyside-nova/docs/components/<shell>.md``，
-九配方与文档一一对应，文件名由 ``catalog.Kind.shell`` 单一事实源推导；
+十二配方与文档一一对应，文件名由 ``catalog.Kind.shell`` 单一事实源推导；
 组件文档缺失时回退到将落盘的 README.md（``plan_summary.readme``）。
 
 纯逻辑 / 静态契约层，不创建 QGuiApplication（规避坑位 49 的收尾 SIGSEGV）。
@@ -35,7 +35,7 @@ def _cfg(tmp: str, **overrides) -> gui_model.GUIConfig:
 
 
 class TestComponentDocSingleSource(unittest.TestCase):
-    """十配方 ↔ docs/components/<shell>.md，读的是生成器产物本身。"""
+    """十二配方 ↔ docs/components/<shell>.md，读的是生成器产物本身。"""
 
     def test_all_nine_kinds_have_their_own_doc(self) -> None:
         for k in KINDS:

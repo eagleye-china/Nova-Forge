@@ -1,8 +1,8 @@
 # scripts/gen_app_icons.py
 # 创建时间：星期五 2026-11-27 06:55
-"""生成 11 个专属主题组合根的「应用图标」SVG（幂等 · 单一事实源）。
+"""生成 13 个专属主题组合根的「应用图标」SVG（幂等 · 单一事实源）。
 
-十一个组件 = 十配方壳（catalog.KINDS，含 P10=NovaAIReport）+ NovaIncubator（孵化器工作台自身）。
+十三个组件 = 十二配方壳（catalog.KINDS，含 P10=NovaAIReport / P11=NovaKiosk / P12=NovaSmart）+ NovaIncubator（孵化器工作台自身）。
 P10=NovaAIReport 的图标随 KINDS 生成，不再作为附加项重复登记。
 色相 ``hue`` 直接取自 ``catalog``，与十一主题色相台账一致，禁止在图标里另写死色值。
 
@@ -10,7 +10,7 @@ P10=NovaAIReport 的图标随 KINDS 生成，不再作为附加项重复登记�
 - 纯几何 path / 基本形状，**无 text / textPath**（QtSvg 不渲染 textPath）；
 - 无 SVG 渐变（Qt 6.12 QML 侧 RadialGradient 不可用，图标侧一并不用，保证离屏可渲染）；
 - 统一深色圆角底 + 专属色相环 + 中性白芯 + 各自语义符号 + 底部身份色带；
-- 同一组件一个语义符号，十枚可辨识、成套。
+- 同一组件一个语义符号，十二枚（配方）可辨识、成套。
 
 用法：
     python scripts/gen_app_icons.py            # 生成（已存在且内容一致则跳过）
@@ -34,6 +34,10 @@ from nova_forge.prescript.catalog import (  # noqa: E402
     INCUBATOR_ICON,
     INCUBATOR_SHELL,
     KINDS,
+    KIOSK_CODE,
+    KIOSK_ICON,
+    SMART_CODE,
+    SMART_ICON,
 )
 
 OUT_DIR = SRC / "nova_forge" / "resources" / "icons"
@@ -45,7 +49,7 @@ CONSTANTS_PY = SRC / "nova_forge" / "resources" / "app_icons.py"
 INCUBATOR = ("incubator", INCUBATOR_SHELL, INCUBATOR_HUE, "应用孵化器工作台")
 EXTRA_SPECS = (INCUBATOR,)
 
-# 十一枚图标的语义符号（256×256 坐标系，中心 128,124）。{c} = 专属色相亮色
+# 十三枚图标的语义符号（256×256 坐标系，中心 128,124）。{c} = 专属色相亮色
 GLYPHS: dict[str, str] = {
     # 智能体任务台：任务准入 → 计划 → 执行轨迹 → 独立验证勾
     "agent": """
@@ -133,7 +137,7 @@ GLYPHS: dict[str, str] = {
   <circle cx="128" cy="124" r="34" fill="none" stroke="#FFFFFF" stroke-width="9"/>
   <circle cx="128" cy="124" r="12" fill="#FFFFFF"/>""",
     # 智能报表工作台：四柱报表栅格 + 趋势折线 + 对标游标 + 中性白芯
-    # 抽象几何，不仿表格控件 / 图表控件；与其余十枚同套（深色圆角底 + 色相环 + 底部身份色带）
+    # 抽象几何，不仿表格控件 / 图表控件；与其余十二枚同套（深色圆角底 + 色相环 + 底部身份色带）
     "aireport": """
   <path d="M46 188 H210" stroke="{c}" stroke-width="8" stroke-linecap="round" opacity="0.55"/>
   <rect x="58"  y="132" width="24" height="46"  rx="4" fill="{c}" opacity="0.85"/>
@@ -143,6 +147,29 @@ GLYPHS: dict[str, str] = {
   <path d="M70 124 L108 94 L146 106 L184 58" fill="none" stroke="#FFFFFF" stroke-width="8"
         stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="184" cy="58" r="12" fill="{c}"/>""",
+    # 工业 Kiosk 一体机：三角色分权楔 + 页轨 + 人工确认闸门（方章折角）
+    # 抽象几何，不仿终端控件；与其余十二枚同套（深色圆角底 + 色相环 + 底部身份色带）
+    "kiosk": """
+  <rect x="52" y="64" width="152" height="112" rx="12" fill="none" stroke="{c}" stroke-width="9"/>
+  <rect x="64" y="76" width="128" height="16" rx="4" fill="{c}" opacity="0.85"/>
+  <path d="M64 104 h34 M64 122 h22 M64 140 h28" stroke="#FFFFFF" stroke-width="8"
+        stroke-linecap="round" opacity="0.7"/>
+  <rect x="140" y="104" width="52" height="60" rx="6" fill="none" stroke="#FFFFFF" stroke-width="7" opacity="0.75"/>
+  <path d="M154 134 l10 10 l18 -22" fill="none" stroke="{c}" stroke-width="8"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="52" y="186" width="152" height="8" rx="4" fill="{c}" opacity="0.55"/>""",
+    # 卓越智慧工厂认知底座：六主线递进楔 + L1–L5 成熟度阶梯 + 闭环五环（认知核）
+    # 抽象几何，不仿任何 HMI 控件 / 告警灯 / 仪表；与其余十二枚同套（深色圆角底 + 色相环 + 底部身份色带）
+    "smart": """
+  <path d="M46 66 h40 M46 80 h58 M46 94 h76 M46 108 h94 M46 122 h112 M46 136 h130"
+        stroke="{c}" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+  <rect x="46" y="192" width="18" height="14" rx="3" fill="{c}" opacity="0.35"/>
+  <rect x="70" y="182" width="18" height="24" rx="3" fill="{c}" opacity="0.5"/>
+  <rect x="94" y="172" width="18" height="34" rx="3" fill="{c}" opacity="0.68"/>
+  <rect x="118" y="162" width="18" height="44" rx="3" fill="{c}" opacity="0.85"/>
+  <rect x="142" y="152" width="18" height="54" rx="3" fill="{c}" opacity="0.95"/>
+  <circle cx="190" cy="176" r="22" fill="none" stroke="#FFFFFF" stroke-width="7" opacity="0.8"/>
+  <circle cx="190" cy="176" r="8" fill="{c}"/>""",
 }
 
 
@@ -157,11 +184,13 @@ def icon_filename(code: str) -> str:
 
 
 def all_specs() -> list[tuple[str, str, int, str]]:
-    """11 个组件 → (code, shell, hue, 中文名)。十配方来自 catalog，宿主另计。"""
+    """13 个组件 → (code, shell, hue, 中文名)。十二配方来自 catalog，宿主另计。"""
     specs = [(k.code, k.shell, k.hue, k.zh) for k in KINDS]
     specs.extend(EXTRA_SPECS)
     # 账实相符：P10 与宿主的图标文件名必须与 catalog 常量逐字一致
     assert icon_filename(AI_REPORT_CODE) == AI_REPORT_ICON
+    assert icon_filename(KIOSK_CODE) == KIOSK_ICON
+    assert icon_filename(SMART_CODE) == SMART_ICON
     assert icon_filename(INCUBATOR[0]) == INCUBATOR_ICON
     return specs
 
@@ -194,7 +223,7 @@ def constants_module(specs: list[tuple[str, str, int, str]]) -> str:
     lines = [
         "# src/nova_forge/resources/app_icons.py",
         "# 由 scripts/gen_app_icons.py 生成，禁手改。",
-        '"""11 个专属主题组合根的应用图标 SVG 文本（供 prescript 产物内嵌）。"""',
+        '"""13 个专属主题组合根的应用图标 SVG 文本（供 prescript 产物内嵌）。"""',
         "from __future__ import annotations",
         "",
         "ICONS: dict[str, str] = {",

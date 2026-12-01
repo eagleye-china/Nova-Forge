@@ -37,7 +37,7 @@ class TestRecipeIconWiring(unittest.TestCase):
         with self.assertRaises(ValueError):
             icon_for("no-such-kind")
         rows = gui_model.kind_rows()
-        self.assertEqual(len(rows), 10)
+        self.assertEqual(len(rows), 12)
         for row, kind in zip(rows, KINDS, strict=True):
             self.assertEqual(row["icon"], f"qrc:/icons/{kind.icon}")
 

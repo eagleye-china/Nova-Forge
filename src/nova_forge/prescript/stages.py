@@ -2634,3 +2634,404 @@ Item {
     }
 }
 """
+
+# ── P11 · NovaKiosk 工业 Kiosk 一体机 ────────────────────────────────────────
+STAGES["kiosk"] = """// Stage.qml · NovaKiosk 工业 Kiosk 一体机（nova-forge prescript 生成）
+import QtQuick
+import Nova.Services
+import Nova.Controls
+import Nova.Composite.LayoutShell
+
+Item {
+    id: stage
+    property bool signatureOn: true
+    property string status: "待机 · 请选择角色"
+    property string role: "operator"
+    property string page: "overview"
+    property bool gateOpen: false
+    property bool frozen: false
+
+    readonly property var roles: [
+        { k: "operator", zh: "操作员" },
+        { k: "supervisor", zh: "值班长" },
+        { k: "maintainer", zh: "维护员" }
+    ]
+    readonly property var alarms: [
+        { id: "A-101", lv: "error", t: "联锁 · 槽压超限", needAck: true },
+        { id: "A-102", lv: "warning", t: "预警 · 温度接近阈值", needAck: false },
+        { id: "N-201", lv: "notice", t: "事件 · 换班完成", needAck: false }
+    ]
+
+    function lvColor(lv) {
+        if (lv === "error") return NovaTheme.negative
+        if (lv === "warning") return NovaTheme.warning
+        return NovaTheme.textMuted
+    }
+
+    NovaKiosk {
+        id: shell
+        anchors.fill: parent
+        _signatureOn: stage.signatureOn
+        breakpoint: 700
+        onRoleRequested: { stage.role = r; stage.status = "角色 " + r }
+        onPageRequested: { stage.page = p; stage.status = "导航 " + p }
+        onAckRequested: { stage.status = "已确认告警 " + a }
+        onFreezeRequested: { stage.frozen = true; stage.status = "断连冻结 · 禁止下发" }
+        onCommandIntent: { stage.status = "意图 " + c + (ok ? "（已确认）" : "（待确认）") }
+
+        // ── 1. 品牌区（厂名 / 版本水印）──
+        brandSlot: Item {
+            Row {
+                anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
+                spacing: 10
+                Text { text: "Nova Kiosk · 现场一体机"; color: NovaTheme.textColor; font { pixelSize: 15; bold: true } }
+                Text { text: "v0.1 · 只读演示"; color: NovaTheme.textMuted; font.pixelSize: 10 }
+            }
+        }
+
+        // ── 2. 三角色切换栏 ──
+        roleBarSlot: Item {
+            Column {
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
+                spacing: 8
+                Repeater {
+                    model: stage.roles
+                    Rectangle {
+                        required property var modelData
+                        width: parent.width; height: 32; radius: 6
+                        color: stage.role === modelData.k ? NovaTheme.primary : "transparent"
+                        border { width: 1; color: NovaTheme.outline }
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.zh
+                            color: stage.role === modelData.k ? NovaTheme.textOnPrimary : NovaTheme.textColor
+                            font.pixelSize: 10
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: shell.requestRole(modelData.k) }
+                    }
+                }
+            }
+        }
+
+        // ── 3. 页面舞台（业务页由页内导航切换）──
+        pageSlot: Item {
+            Column {
+                anchors.centerIn: parent
+                spacing: 10
+                Text { text: "当前页面 · " + stage.page; color: NovaTheme.textColor; anchors.horizontalCenter: parent.horizontalCenter; font { pixelSize: 16; bold: true } }
+                Text { text: stage.status; color: NovaTheme.textMuted; font.pixelSize: 11; anchors.horizontalCenter: parent.horizontalCenter }
+                Row {
+                    spacing: 8; anchors.horizontalCenter: parent.horizontalCenter
+                    Repeater {
+                        model: ["overview", "units", "diagnosis"]
+                        Rectangle {
+                            required property var modelData
+                            width: 92; height: 30; radius: 6
+                            color: stage.page === modelData ? NovaTheme.primary : "transparent"
+                            border { width: 1; color: NovaTheme.outline }
+                            Text { anchors.centerIn: parent; text: modelData; color: stage.page === modelData ? NovaTheme.textOnPrimary : NovaTheme.textColor; font.pixelSize: 10 }
+                            MouseArea { anchors.fill: parent; onClicked: shell.requestPage(modelData) }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── 4. 三级告警区（人工 ack）──
+        alarmSlot: Item {
+            Column {
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
+                spacing: 8
+                Text { text: "三级告警 · 不可自动消失"; color: NovaTheme.textColor; font { pixelSize: 12; bold: true } }
+                Repeater {
+                    model: stage.alarms
+                    Rectangle {
+                        required property var modelData
+                        width: parent.width; height: 46; radius: 6
+                        color: NovaTheme.surface
+                        border { width: 1; color: stage.lvColor(modelData.lv) }
+                        Column {
+                            anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                            spacing: 3
+                            Text { text: modelData.id + " · " + modelData.t; color: NovaTheme.textColor; font.pixelSize: 10 }
+                            Text { text: modelData.needAck ? "须人工 ack" : "仅提示"; color: stage.lvColor(modelData.lv); font.pixelSize: 9 }
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: shell.requestAck(modelData.id) }
+                    }
+                }
+            }
+        }
+
+        // ── 5. 状态栏（连接态 / 联锁态 / 冻结态）──
+        statusSlot: Item {
+            Row {
+                anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
+                spacing: 14
+                Text { text: "连接 " + (stage.frozen ? "中断" : "正常"); color: stage.frozen ? NovaTheme.negative : NovaTheme.positive; font.pixelSize: 10 }
+                Text { text: "角色 " + stage.role; color: NovaTheme.textMuted; font.pixelSize: 10 }
+                Rectangle {
+                    width: 84; height: 24; radius: 5
+                    color: "transparent"; border { width: 1; color: NovaTheme.outline }
+                    Text { anchors.centerIn: parent; text: "模拟断连"; color: NovaTheme.textColor; font.pixelSize: 9 }
+                    MouseArea { anchors.fill: parent; onClicked: shell.requestFreeze() }
+                }
+            }
+        }
+
+        // ── 6. 人工确认闸门浮层（只呈现，业务执行归业务层）──
+        gateSlot: Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, 0.32)
+            visible: stage.gateOpen
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(400, parent.width - 48); height: 150; radius: 10
+                color: NovaTheme.surface; border { width: 1; color: NovaTheme.outline }
+                Column {
+                    anchors { top: parent.top; left: parent.left; right: parent.right; margins: 14 }
+                    spacing: 10
+                    Text { text: "高危操作 · 双人确认"; color: NovaTheme.textColor; font { pixelSize: 14; bold: true } }
+                    Text { text: "Shell 只发意图、不自动执行；确认后仍由业务层回写。"; color: NovaTheme.textMuted; font.pixelSize: 10; wrapMode: Text.Wrap; width: parent.width }
+                    Row {
+                        spacing: 10
+                        Rectangle {
+                            width: 76; height: 28; radius: 5; color: "transparent"; border { width: 1; color: NovaTheme.outline }
+                            Text { anchors.centerIn: parent; text: "取消"; color: NovaTheme.textColor; font.pixelSize: 10 }
+                            MouseArea { anchors.fill: parent; onClicked: stage.gateOpen = false }
+                        }
+                        Rectangle {
+                            width: 96; height: 28; radius: 5; color: NovaTheme.primary
+                            Text { anchors.centerIn: parent; text: "确认意图"; color: NovaTheme.textOnPrimary; font.pixelSize: 10 }
+                            MouseArea { anchors.fill: parent; onClicked: shell.emitCommand("C-1", "adjust", true) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+"""
+
+# ── P12 · NovaSmart 卓越智慧工厂认知底座舞台（零具体 HMI 信息）─────────────────
+STAGES["smart"] = """// Stage.qml · NovaSmart 卓越智慧工厂认知底座舞台（nova-forge prescript 生成）
+// 法源《智慧工厂：从自动化孤岛到自主运行》：六主线 / 五问 / 闭环五环 / L1–L5 / 自主运行 / 人在回路
+// 本舞台只注入「认知底座」中性示例；具体行业工厂由业务层替换槽位内容，
+// 不预设告警分级 / 角色权限 / 写操作 / 联锁 / 断连 / 工艺点位 / 行业数值。
+import QtQuick
+import Nova.Services
+import Nova.Controls
+import Nova.Composite.LayoutShell
+
+Item {
+    id: stage
+    property bool signatureOn: true
+    property string lane: "overview"
+    property string view: "全厂认知底座"
+    property bool gateOpen: false
+    property bool suspended: false
+    property string status: "证据就绪 · 可核对 · 可回溯"
+
+    // 著作「全书六条主线」：架构 / 数据 / 系统 / 实战 / 价值 / 闭环（能力域占位，业务可替换）
+    readonly property var domains: [
+        { k: "architecture", zh: "架构建线" },
+        { k: "data", zh: "数据主线" },
+        { k: "system", zh: "系统主线" },
+        { k: "practice", zh: "实战主线" },
+        { k: "value", zh: "价值主线" },
+        { k: "loop", zh: "闭环主线" }
+    ]
+    // 著作「五个问题」：判定卓越智慧工厂的五问核对带
+    readonly property var questions: [
+        "数据可信吗", "口径统一吗", "边界清晰吗", "闭环可审计吗", "价值可核对吗"
+    ]
+    // 著作「闭环主线」：感知—诊断—预测—决策—受控执行
+    readonly property var loop: ["感知", "诊断", "预测", "决策", "受控执行"]
+    // 著作「L1–L5 成熟度」：逐级不可跳级、以证据定级
+    readonly property var maturity: [
+        "L1 数据映射", "L2 规则诊断", "L3 预测归因", "L4 受控闭环", "L5 协同自主"
+    ]
+
+    NovaSmart {
+        id: shell
+        anchors.fill: parent
+        _signatureOn: stage.signatureOn
+        breakpoint: 700
+        layoutMode: "balanced"
+        domains: stage.domains
+        onLaneRequested: { stage.lane = lane; stage.status = "切换能力域 " + lane }
+        onViewRequested: { stage.view = view; stage.status = "切换视图 " + view }
+        onReviewRequested: { stage.status = "复核完成 · 依据与结论已留痕" }
+        onSuspendRequested: { stage.suspended = true; stage.status = "已降级 · 保守模式 · 转人工复核" }
+        onActionIntent: { stage.status = "动作意图 " + kind + (confirmed ? "（人在回路已确认）" : "（待确认）") }
+        onExportRequested: { stage.status = "交付证据 " + scope }
+
+        // ── 1. 愿景 / 身份区 ──
+        brandSlot: Item {
+            Row {
+                anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
+                spacing: 10
+                Text { text: "卓越智慧工厂 · 认知底座"; color: NovaTheme.textColor; font.pixelSize: 15; font.bold: true }
+                Text { text: "可理解 · 可审计 · 可改进 | v1.0 中性样板"; color: NovaTheme.textMuted; font.pixelSize: 10 }
+            }
+        }
+
+        // ── 2. 全局视界带（著作五问核对带；不预设告警语义）──
+        horizonSlot: Item {
+            Row {
+                anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
+                spacing: 8
+                Repeater {
+                    model: stage.questions
+                    Rectangle {
+                        required property var modelData
+                        width: 150; height: 40; radius: 6
+                        color: NovaTheme.surface
+                        border { width: 1; color: NovaTheme.outline }
+                        Text { anchors.centerIn: parent; text: modelData; color: NovaTheme.textColor; font.pixelSize: 10 }
+                    }
+                }
+            }
+        }
+
+        // ── 3. 能力域导航（著作六主线）──
+        navSlot: Item {
+            Column {
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
+                spacing: 8
+                Text { text: "全书六条主线"; color: NovaTheme.textColor; font.pixelSize: 12; font.bold: true }
+                Repeater {
+                    model: stage.domains
+                    Rectangle {
+                        required property var modelData
+                        width: parent.width; height: 32; radius: 6
+                        color: stage.lane === modelData.k ? NovaTheme.primary : "transparent"
+                        border { width: 1; color: NovaTheme.outline }
+                        Text {
+                            anchors.centerIn: parent; text: modelData.zh
+                            color: stage.lane === modelData.k ? NovaTheme.textOnPrimary : NovaTheme.textColor
+                            font.pixelSize: 10
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: shell.requestLane(modelData.k) }
+                    }
+                }
+            }
+        }
+
+        // ── 4. 主舞台（著作闭环五环 + L1–L5 成熟度）──
+        stageSlot: Item {
+            Column {
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
+                spacing: 10
+                Text { text: stage.view; color: NovaTheme.textColor; font.pixelSize: 14; font.bold: true }
+                Text { text: "判定标准：指标改善 + 可审计闭环，不以可视化大屏数量为准"; color: NovaTheme.textMuted; font.pixelSize: 10 }
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: stage.loop
+                        Rectangle {
+                            required property var modelData
+                            width: 78; height: 40; radius: 6
+                            color: NovaTheme.surface; border { width: 1; color: NovaTheme.outline }
+                            Text { anchors.centerIn: parent; text: modelData; color: NovaTheme.textColor; font.pixelSize: 10 }
+                        }
+                    }
+                }
+                Column {
+                    spacing: 3
+                    Repeater {
+                        model: stage.maturity
+                        Rectangle {
+                            required property var modelData
+                            width: 240; height: 22; radius: 4
+                            color: "transparent"; border { width: 1; color: NovaTheme.outline }
+                            Text {
+                                anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                                text: modelData; color: NovaTheme.textMuted; font.pixelSize: 9
+                            }
+                        }
+                    }
+                }
+                Row {
+                    spacing: 8
+                    Rectangle {
+                        width: 104; height: 28; radius: 5; color: "transparent"; border { width: 1; color: NovaTheme.outline }
+                        Text { anchors.centerIn: parent; text: "复核依据"; color: NovaTheme.textColor; font.pixelSize: 10 }
+                        MouseArea { anchors.fill: parent; onClicked: stage.gateOpen = true }
+                    }
+                    Rectangle {
+                        width: 104; height: 28; radius: 5; color: "transparent"; border { width: 1; color: NovaTheme.outline }
+                        Text { anchors.centerIn: parent; text: "交付证据"; color: NovaTheme.textColor; font.pixelSize: 10 }
+                        MouseArea { anchors.fill: parent; onClicked: shell.requestExport("audit-trail") }
+                    }
+                }
+            }
+        }
+
+        // ── 5. 证据 / 溯源带（著作可证伪 · 可降级 · 可审计）──
+        detailSlot: Item {
+            Column {
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
+                spacing: 8
+                Text { text: "证据与回评"; color: NovaTheme.textColor; font.pixelSize: 12; font.bold: true }
+                Rectangle {
+                    width: parent.width; height: 96; radius: 6
+                    color: NovaTheme.surface; border { width: 1; color: NovaTheme.outline }
+                    Text {
+                        anchors.centerIn: parent
+                        text: "结论附置信度与依据\n预测给出可检验区间\n历史结论定期回评\n（业务注入）"
+                        color: NovaTheme.textMuted; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter
+                    }
+                }
+                Text { text: "三原则：可证伪 · 可降级 · 可审计"; color: NovaTheme.textMuted; font.pixelSize: 9; wrapMode: Text.Wrap; width: parent.width }
+                Text { text: "自主运行 ≠ 无人化：人保留目标设定、规则审定与否决权"; color: NovaTheme.textMuted; font.pixelSize: 9; wrapMode: Text.Wrap; width: parent.width }
+            }
+        }
+
+        // ── 6. 基座状态带（同口径 / 可信底座 / 版本）──
+        statusSlot: Item {
+            Row {
+                anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
+                spacing: 14
+                Text { text: stage.suspended ? "已降级 · 保守模式" : "同口径基线就绪"; color: stage.suspended ? NovaTheme.warning : NovaTheme.positive; font.pixelSize: 10 }
+                Text { text: stage.status; color: NovaTheme.textMuted; font.pixelSize: 10 }
+                Rectangle {
+                    width: 88; height: 24; radius: 5; color: "transparent"; border { width: 1; color: NovaTheme.outline }
+                    Text { anchors.centerIn: parent; text: "降级演练"; color: NovaTheme.textColor; font.pixelSize: 9 }
+                    MouseArea { anchors.fill: parent; onClicked: shell.requestSuspend() }
+                }
+            }
+        }
+
+        // ── 7. 人在回路闸门（著作：人保留高风险审批与否决权）──
+        gateSlot: Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, 0.32)
+            visible: stage.gateOpen
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(420, parent.width - 48); height: 168; radius: 10
+                color: NovaTheme.surface; border { width: 1; color: NovaTheme.outline }
+                Column {
+                    anchors { top: parent.top; left: parent.left; right: parent.right; margins: 14 }
+                    spacing: 9
+                    Text { text: "人在回路 · 审批与否决"; color: NovaTheme.textColor; font.pixelSize: 14; font.bold: true }
+                    Text { text: "结论须附依据与置信度；越界或低置信度转人工。壳只发意图，不自动执行、不代替人决策。"; color: NovaTheme.textMuted; font.pixelSize: 10; wrapMode: Text.Wrap; width: parent.width }
+                    Row {
+                        spacing: 10
+                        Rectangle {
+                            width: 76; height: 28; radius: 5; color: "transparent"; border { width: 1; color: NovaTheme.outline }
+                            Text { anchors.centerIn: parent; text: "否决"; color: NovaTheme.textColor; font.pixelSize: 10 }
+                            MouseArea { anchors.fill: parent; onClicked: stage.gateOpen = false }
+                        }
+                        Rectangle {
+                            width: 96; height: 28; radius: 5; color: NovaTheme.primary
+                            Text { anchors.centerIn: parent; text: "确认并留痕"; color: NovaTheme.textOnPrimary; font.pixelSize: 10 }
+                            MouseArea { anchors.fill: parent; onClicked: shell.emitAction("review-1", "approve", true) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+"""
